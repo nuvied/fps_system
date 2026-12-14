@@ -1,0 +1,79 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.fpsengine.runtime'
+    compileSdk 34
+    ndkVersion '26.3.11579264'
+
+    defaultConfig {
+        applicationId "com.fpsengine.runtime"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "0.1.0"
+
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a'
+        }
+
+        externalNativeBuild {
+            cmake {
+                def depsDir = file("../../build/_deps").absolutePath.replace('\\', '/')
+                def cmakeArgs = ["-DANDROID_STL=c++_shared", "-DFPS_BUILD_EDITOR=OFF"]
+                def prebuiltDeps = [
+                    "SDL3": "sdl3-src",
+                    "GLM": "glm-src",
+                    "JOLTPHYSICS": "joltphysics-src",
+                    "NLOHMANN_JSON": "nlohmann_json-src",
+                    "CGLTF": "cgltf-src",
+                    "UFBX": "ufbx-src",
+                    "STB": "stb-src",
+                    "RECASTNAVIGATION": "recastnavigation-src"
+                ]
+                prebuiltDeps.each { key, folder ->
+                    def p = file("${depsDir}/${folder}")
+                    if (p.exists()) {
+                        cmakeArgs.add("-DFETCHCONTENT_SOURCE_DIR_${key}=${depsDir}/${folder}")
+                    }
+                }
+                arguments(*cmakeArgs)
+                cppFlags "-std=c++20"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "../../CMakeLists.txt"
+        }
+    }
+
+    sourceSets {
+        main {
+            def sdlJavaProp = project.findProperty('SDL3_JAVA_DIR')
+            def defaultSdlJava = file("../../build/_deps/sdl3-src/android-project/app/src/main/java")
+            if (sdlJavaProp != null) {
+                java.srcDirs += [file(sdlJavaProp)]
+            } else if (defaultSdlJava.exists()) {
+                java.srcDirs += [defaultSdlJava]
+            }
+            java.srcDirs += ['src/main/java']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+}

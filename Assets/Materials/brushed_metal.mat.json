@@ -1,0 +1,27 @@
+{
+  "id": "brushed_metal",
+  "name": "Brushed Metal",
+  "albedo_path": "Assets/Textures/metal_albedo.png",
+  "normal_path": "Assets/Textures/metal_normal.png",
+  "orm_path": "",
+  "emissive_path": "",
+  "base_color": [
+    0.92,
+    0.95,
+    1.0,
+    1.0
+  ],
+  "emissive_color": [
+    0,
+    0,
+    0
+  ],
+  "metallic": 0.82,
+  "roughness": 0.28,
+  "uv_tiling": [
+    1.0,
+    1.0
+  ],
+  "alpha_mode": 0,
+  "alpha_cutoff": 0.5
+}

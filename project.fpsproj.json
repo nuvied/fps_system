@@ -1,0 +1,23 @@
+{
+  "assets_dir": "E:/Work/dev/fps_system/Assets",
+  "hud_ui_path": "E:/Work/dev/fps_system/Assets/UI/hud.ui.json",
+  "name": "FPS Engine Project",
+  "scenes": [
+    {
+      "json_path": "E:/Work/dev/fps_system/Assets/Levels/firing_range.json",
+      "name": "FiringRange",
+      "packed_path": "E:/Work/dev/fps_system/Assets/Packed/level.fpsbin"
+    },
+    {
+      "json_path": "E:/Work/dev/fps_system/Assets/Levels/arena_02.json",
+      "name": "Arena_02",
+      "packed_path": "E:/Work/dev/fps_system/Assets/Packed/arena_02.fpsbin"
+    },
+    {
+      "json_path": "E:/Work/dev/fps_system/Assets/Levels/arena_02.json",
+      "name": "Arena_02",
+      "packed_path": "E:/Work/dev/fps_system/Assets/Packed/arena_02.fpsbin"
+    }
+  ],
+  "start_scene_index": 0
+}

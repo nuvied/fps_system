@@ -1,0 +1,45 @@
+# CMake / C++ build artifacts
+build/
+out/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.cmake
+!CMakeLists.txt
+
+# Compiled binaries & object files
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.dylib
+*.exe
+*.pdb
+*.ilk
+*.exp
+
+# Android / Gradle build artifacts
+android/.gradle/
+android/build/
+android/app/.cxx/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# IDE / OS files
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+*.user
+*.suo
+*.log

@@ -1,0 +1,33 @@
+{
+  "id": "pistol_m9",
+  "name": "M9 Tactical",
+  "fire_mode": "semi",
+  "ballistics": {
+    "type": "hitscan",
+    "damage": 24.0,
+    "headshot_multiplier": 2.0,
+    "max_range": 90.0,
+    "falloff_start": 20.0,
+    "falloff_min_multiplier": 0.55,
+    "rpm": 420
+  },
+  "ammo": {
+    "mag_size": 15,
+    "tactical_reload_sec": 1.35,
+    "empty_reload_sec": 1.75
+  },
+  "handling": {
+    "ads_time_sec": 0.14,
+    "ads_fov": 64.0,
+    "move_speed_multiplier": 1.0,
+    "viewmodel_offset": [0.14, -0.17, -0.34]
+  },
+  "recoil": {
+    "pitch_kick": 1.8,
+    "yaw_kick_range": [-0.35, 0.35],
+    "recovery_speed": 15.0,
+    "hip_spread_deg": 1.6,
+    "ads_spread_deg": 0.2,
+    "bloom_per_shot": 0.45
+  }
+}

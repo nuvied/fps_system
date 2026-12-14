@@ -1,0 +1,45 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run MinimalEditor (Release)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/MinimalEditor/Release/MinimalEditor.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Build: MinimalEditor (Release)"
+    },
+    {
+      "name": "Debug MinimalEditor (Debug)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/MinimalEditor/Debug/MinimalEditor.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Build: MinimalEditor (Debug)"
+    },
+    {
+      "name": "Run GameRuntime (Release)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/GameRuntime/Release/GameRuntime.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Build: GameRuntime (Release)"
+    },
+    {
+      "name": "Debug GameRuntime (Debug)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/GameRuntime/Debug/GameRuntime.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Build: GameRuntime (Debug)"
+    }
+  ]
+}

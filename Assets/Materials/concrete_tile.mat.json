@@ -1,0 +1,27 @@
+{
+  "id": "concrete_tile",
+  "name": "Concrete Tile",
+  "albedo_path": "Assets/Textures/concrete_albedo.png",
+  "normal_path": "Assets/Textures/concrete_normal.png",
+  "orm_path": "",
+  "emissive_path": "",
+  "base_color": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "emissive_color": [
+    0,
+    0,
+    0
+  ],
+  "metallic": 0.05,
+  "roughness": 0.78,
+  "uv_tiling": [
+    2.0,
+    2.0
+  ],
+  "alpha_mode": 0,
+  "alpha_cutoff": 0.5
+}

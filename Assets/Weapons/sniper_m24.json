@@ -1,0 +1,35 @@
+{
+  "id": "sniper_m24",
+  "name": "M24 Marksman",
+  "fire_mode": "semi",
+  "ballistics": {
+    "type": "projectile",
+    "damage": 85.0,
+    "headshot_multiplier": 2.0,
+    "max_range": 300.0,
+    "falloff_start": 100.0,
+    "falloff_min_multiplier": 0.8,
+    "rpm": 55,
+    "projectile_speed": 140.0,
+    "projectile_gravity": 9.81
+  },
+  "ammo": {
+    "mag_size": 5,
+    "tactical_reload_sec": 2.4,
+    "empty_reload_sec": 3.0
+  },
+  "handling": {
+    "ads_time_sec": 0.32,
+    "ads_fov": 28.0,
+    "move_speed_multiplier": 0.84,
+    "viewmodel_offset": [0.16, -0.19, -0.38]
+  },
+  "recoil": {
+    "pitch_kick": 4.2,
+    "yaw_kick_range": [-0.6, 0.6],
+    "recovery_speed": 8.5,
+    "hip_spread_deg": 4.5,
+    "ads_spread_deg": 0.05,
+    "bloom_per_shot": 1.2
+  }
+}

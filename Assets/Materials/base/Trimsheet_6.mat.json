@@ -1,0 +1,27 @@
+{
+  "albedo_path": "build/MinimalEditor/Release/Assets/Models/Env_texture/NewTrimSheet_6.jpg",
+  "alpha_cutoff": 0.5,
+  "alpha_mode": 0,
+  "base_color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "emissive_color": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emissive_path": "",
+  "id": "Trimsheet_6",
+  "metallic": 0.0,
+  "name": "Trimsheet_6",
+  "normal_path": "",
+  "orm_path": "",
+  "roughness": 0.5527864098548889,
+  "uv_tiling": [
+    1.0,
+    1.0
+  ]
+}

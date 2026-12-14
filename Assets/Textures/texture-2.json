@@ -1,0 +1,447 @@
+{
+  "frames": {
+    "bg_main.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 1918,
+        "h": 900
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 1918,
+        "h": 900
+      },
+      "sourceSize": {
+        "w": 1918,
+        "h": 900
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "medic_pack.png": {
+      "frame": {
+        "x": 1,
+        "y": 903,
+        "w": 400,
+        "h": 398
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 400,
+        "h": 398
+      },
+      "sourceSize": {
+        "w": 400,
+        "h": 398
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "grenade_render_mdpi.png": {
+      "frame": {
+        "x": 1,
+        "y": 1303,
+        "w": 267,
+        "h": 342
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 267,
+        "h": 342
+      },
+      "sourceSize": {
+        "w": 268,
+        "h": 342
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "vest_render_mdpi.png": {
+      "frame": {
+        "x": 1,
+        "y": 1647,
+        "w": 377,
+        "h": 340
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 0,
+        "w": 377,
+        "h": 340
+      },
+      "sourceSize": {
+        "w": 379,
+        "h": 341
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "level_screenshotmdpi.png": {
+      "frame": {
+        "x": 270,
+        "y": 1303,
+        "w": 423,
+        "h": 275
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 423,
+        "h": 275
+      },
+      "sourceSize": {
+        "w": 423,
+        "h": 275
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "survivor_bg.png": {
+      "frame": {
+        "x": 403,
+        "y": 903,
+        "w": 423,
+        "h": 250
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 423,
+        "h": 250
+      },
+      "sourceSize": {
+        "w": 423,
+        "h": 250
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "large_yellow_frame.png": {
+      "frame": {
+        "x": 403,
+        "y": 1155,
+        "w": 442,
+        "h": 123
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 0,
+        "w": 442,
+        "h": 123
+      },
+      "sourceSize": {
+        "w": 445,
+        "h": 125
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "campaign_img_bg.png": {
+      "frame": {
+        "x": 828,
+        "y": 903,
+        "w": 422,
+        "h": 248
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 422,
+        "h": 248
+      },
+      "sourceSize": {
+        "w": 423,
+        "h": 250
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "strips_diagonal_mdpi.png": {
+      "frame": {
+        "x": 1252,
+        "y": 903,
+        "w": 640,
+        "h": 107
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 640,
+        "h": 107
+      },
+      "sourceSize": {
+        "w": 640,
+        "h": 107
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "Vicotry_mdpi.png": {
+      "frame": {
+        "x": 1252,
+        "y": 1012,
+        "w": 622,
+        "h": 118
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 21,
+        "w": 622,
+        "h": 118
+      },
+      "sourceSize": {
+        "w": 622,
+        "h": 181
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "whit_rect_rot.png": {
+      "frame": {
+        "x": 1876,
+        "y": 1012,
+        "w": 162,
+        "h": 162
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 162,
+        "h": 162
+      },
+      "sourceSize": {
+        "w": 162,
+        "h": 162
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "main_menu_button.png": {
+      "frame": {
+        "x": 1252,
+        "y": 1132,
+        "w": 547,
+        "h": 103
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 547,
+        "h": 103
+      },
+      "sourceSize": {
+        "w": 553,
+        "h": 105
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "orange_button_simplemdpi.png": {
+      "frame": {
+        "x": 1801,
+        "y": 1176,
+        "w": 241,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 241,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 241,
+        "h": 72
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "Mission_failed_mdpi.png": {
+      "frame": {
+        "x": 847,
+        "y": 1237,
+        "w": 839,
+        "h": 89
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 10,
+        "y": 18,
+        "w": 839,
+        "h": 89
+      },
+      "sourceSize": {
+        "w": 858,
+        "h": 141
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "gun_icon.png": {
+      "frame": {
+        "x": 847,
+        "y": 1153,
+        "w": 235,
+        "h": 70
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 235,
+        "h": 70
+      },
+      "sourceSize": {
+        "w": 235,
+        "h": 70
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "victory_logo_mdpi.png": {
+      "frame": {
+        "x": 1688,
+        "y": 1250,
+        "w": 237,
+        "h": 147
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 237,
+        "h": 147
+      },
+      "sourceSize": {
+        "w": 237,
+        "h": 147
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "small_blue_panel_mdpi.png": {
+      "frame": {
+        "x": 380,
+        "y": 1580,
+        "w": 212,
+        "h": 174
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 0,
+        "w": 212,
+        "h": 174
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 174
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "noad_icn_mdpi.png": {
+      "frame": {
+        "x": 380,
+        "y": 1756,
+        "w": 175,
+        "h": 117
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 175,
+        "h": 117
+      },
+      "sourceSize": {
+        "w": 175,
+        "h": 117
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    }
+  },
+  "meta": {
+    "app": "http://free-tex-packer.com",
+    "version": "0.6.7",
+    "image": "texture-2.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 2048,
+      "h": 2048
+    },
+    "scale": 1
+  }
+}

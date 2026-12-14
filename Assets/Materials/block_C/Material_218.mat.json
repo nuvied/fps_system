@@ -1,0 +1,27 @@
+{
+  "albedo_path": "",
+  "alpha_cutoff": 0.5,
+  "alpha_mode": 0,
+  "base_color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "emissive_color": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emissive_path": "",
+  "id": "Material_218",
+  "metallic": 0.0,
+  "name": "Material_218",
+  "normal_path": "",
+  "orm_path": "",
+  "roughness": 0.6499999761581421,
+  "uv_tiling": [
+    1.0,
+    1.0
+  ]
+}

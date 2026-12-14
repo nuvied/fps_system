@@ -1,0 +1,27 @@
+{
+  "id": "hazard_orange",
+  "name": "Hazard Panel",
+  "albedo_path": "Assets/Textures/hazard_albedo.png",
+  "normal_path": "Assets/Textures/hazard_normal.png",
+  "orm_path": "",
+  "emissive_path": "",
+  "base_color": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "emissive_color": [
+    0.04,
+    0.015,
+    0.0
+  ],
+  "metallic": 0.25,
+  "roughness": 0.45,
+  "uv_tiling": [
+    1.0,
+    1.0
+  ],
+  "alpha_mode": 0,
+  "alpha_cutoff": 0.5
+}

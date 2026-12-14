@@ -1,0 +1,33 @@
+{
+  "id": "rifle_m4",
+  "name": "M4 Carbine",
+  "fire_mode": "auto",
+  "ballistics": {
+    "type": "hitscan",
+    "damage": 28.0,
+    "headshot_multiplier": 2.0,
+    "max_range": 150.0,
+    "falloff_start": 40.0,
+    "falloff_min_multiplier": 0.6,
+    "rpm": 750
+  },
+  "ammo": {
+    "mag_size": 30,
+    "tactical_reload_sec": 1.8,
+    "empty_reload_sec": 2.3
+  },
+  "handling": {
+    "ads_time_sec": 0.22,
+    "ads_fov": 55.0,
+    "move_speed_multiplier": 0.92,
+    "viewmodel_offset": [0.15, -0.18, -0.35]
+  },
+  "recoil": {
+    "pitch_kick": 1.4,
+    "yaw_kick_range": [-0.45, 0.45],
+    "recovery_speed": 12.0,
+    "hip_spread_deg": 2.5,
+    "ads_spread_deg": 0.25,
+    "bloom_per_shot": 0.35
+  }
+}

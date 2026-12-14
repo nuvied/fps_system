@@ -1,0 +1,536 @@
+{
+  "meta": {
+    "version": "0.6.7"
+  },
+  "savePath": "E:\\Work\\dev\\fps_system\\Assets\\Textures",
+  "images": [
+    {
+      "name": "Defeat_logo_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/Defeat_logo_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "HurtIndicator.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/HurtIndicator.png",
+      "folder": ""
+    },
+    {
+      "name": "Loadout_BGmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/Loadout_BGmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "Mission_failed_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/Mission_failed_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "Star_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/Star_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "Vicotry_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/Vicotry_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "act2_bg.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/act2_bg.png",
+      "folder": ""
+    },
+    {
+      "name": "add_icon_mini.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/add_icon_mini.png",
+      "folder": ""
+    },
+    {
+      "name": "ak47_render_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/ak47_render_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "alpha_logo_blurry.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/alpha_logo_blurry.png",
+      "folder": ""
+    },
+    {
+      "name": "alpha_logo_clear.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/alpha_logo_clear.png",
+      "folder": ""
+    },
+    {
+      "name": "arrow_buttonmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/arrow_buttonmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "back_icon.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/back_icon.png",
+      "folder": ""
+    },
+    {
+      "name": "bg_main.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/bg_main.png",
+      "folder": ""
+    },
+    {
+      "name": "big_hilight_barmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/big_hilight_barmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "big_yellow_button.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/big_yellow_button.png",
+      "folder": ""
+    },
+    {
+      "name": "blue_bar.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/blue_bar.png",
+      "folder": ""
+    },
+    {
+      "name": "blue_framemdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/blue_framemdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "blue_large_frame.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/blue_large_frame.png",
+      "folder": ""
+    },
+    {
+      "name": "btn_yellow_small_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/btn_yellow_small_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "bullets_mini_icn_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/bullets_mini_icn_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "campaign_img_bg.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/campaign_img_bg.png",
+      "folder": ""
+    },
+    {
+      "name": "checkbox_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/checkbox_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "coin_icon_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/coin_icon_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "coin_with_shadow_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/coin_with_shadow_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "customize_iconmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/customize_iconmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "death_shadow.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/death_shadow.png",
+      "folder": ""
+    },
+    {
+      "name": "divider_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/divider_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "ext_mag_icn_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/ext_mag_icn_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "fading_bars_RTmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/fading_bars_RTmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "fading_bars_leftmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/fading_bars_leftmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "fill_bullets_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/fill_bullets_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "glow_bar.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/glow_bar.png",
+      "folder": ""
+    },
+    {
+      "name": "gradient_darkmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/gradient_darkmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "grenade_iconmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/grenade_iconmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "grenade_render_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/grenade_render_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "gun_icon.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/gun_icon.png",
+      "folder": ""
+    },
+    {
+      "name": "gun_mini_icon.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/gun_mini_icon.png",
+      "folder": ""
+    },
+    {
+      "name": "healht_pack_btn_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/healht_pack_btn_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "home_icon_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/home_icon_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "large_yellow_frame.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/large_yellow_frame.png",
+      "folder": ""
+    },
+    {
+      "name": "level_btn_2mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/level_btn_2mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "level_btn_sel_1mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/level_btn_sel_1mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "level_screenshotmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/level_screenshotmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "main_menu_button.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/main_menu_button.png",
+      "folder": ""
+    },
+    {
+      "name": "map.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/map.png",
+      "folder": ""
+    },
+    {
+      "name": "mark.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/mark.png",
+      "folder": ""
+    },
+    {
+      "name": "medic_iconmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/medic_iconmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "medic_pack.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/medic_pack.png",
+      "folder": ""
+    },
+    {
+      "name": "mini_coin.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/mini_coin.png",
+      "folder": ""
+    },
+    {
+      "name": "mini_divider.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/mini_divider.png",
+      "folder": ""
+    },
+    {
+      "name": "mini_fwd.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/mini_fwd.png",
+      "folder": ""
+    },
+    {
+      "name": "mini_gear.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/mini_gear.png",
+      "folder": ""
+    },
+    {
+      "name": "mini_grenade_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/mini_grenade_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "mini_gun_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/mini_gun_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "mini_health_1_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/mini_health_1_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "mini_health_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/mini_health_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "mini_vest_icon.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/mini_vest_icon.png",
+      "folder": ""
+    },
+    {
+      "name": "mini_white_frame.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/mini_white_frame.png",
+      "folder": ""
+    },
+    {
+      "name": "noad_icn_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/noad_icn_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "objective_icon_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/objective_icon_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "oneside_panel_LEFT_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/oneside_panel_LEFT_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "onesided_panel_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/onesided_panel_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "orange_button_simplemdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/orange_button_simplemdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "orange_diamondmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/orange_diamondmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "pistol_ICONmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/pistol_ICONmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "retry_icon_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/retry_icon_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "round_square_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/round_square_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "round_tickmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/round_tickmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "scope_icn_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/scope_icn_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "shield_mini_icn_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/shield_mini_icn_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "shine_oval_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/shine_oval_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "shinning_starmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/shinning_starmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "shop_mini_icon.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/shop_mini_icon.png",
+      "folder": ""
+    },
+    {
+      "name": "skull_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/skull_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "small_blue_frame.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/small_blue_frame.png",
+      "folder": ""
+    },
+    {
+      "name": "small_blue_panel_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/small_blue_panel_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "small_yellow_frame.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/small_yellow_frame.png",
+      "folder": ""
+    },
+    {
+      "name": "splash_BGmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/splash_BGmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "strips_diagonal_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/strips_diagonal_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "survivor_bg.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/survivor_bg.png",
+      "folder": ""
+    },
+    {
+      "name": "testmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/testmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "tick_icn_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/tick_icn_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "tick_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/tick_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "upgrade_horizontal_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/upgrade_horizontal_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "upgrade_iconmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/upgrade_iconmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "usp_pistol.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/usp_pistol.png",
+      "folder": ""
+    },
+    {
+      "name": "vest_iconmdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/vest_iconmdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "vest_render_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/vest_render_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "victory_logo_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/victory_logo_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "vid_icon_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/vid_icon_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "whit_rect_rot.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/whit_rect_rot.png",
+      "folder": ""
+    },
+    {
+      "name": "white_frame_dark_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/white_frame_dark_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "white_frame_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/white_frame_mdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "white_round_square.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/white_round_square.png",
+      "folder": ""
+    },
+    {
+      "name": "white_square.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/white_square.png",
+      "folder": ""
+    },
+    {
+      "name": "yellow_bar.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/yellow_bar.png",
+      "folder": ""
+    },
+    {
+      "name": "yellow_framemdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/yellow_framemdpi.png",
+      "folder": ""
+    },
+    {
+      "name": "yellow_shade.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/yellow_shade.png",
+      "folder": ""
+    },
+    {
+      "name": "yellow_siimple_strip_mdpi.png",
+      "path": "E:/Unity_Projects/BlackCommando_Alpha_backup/Assets/NEWUI_DATA/1x/yellow_siimple_strip_mdpi.png",
+      "folder": ""
+    }
+  ],
+  "folders": [],
+  "packOptions": {
+    "textureName": "texture",
+    "textureFormat": "png",
+    "removeFileExtension": false,
+    "prependFolderName": true,
+    "base64Export": false,
+    "tinify": false,
+    "tinifyKey": "",
+    "scale": 1,
+    "filter": "none",
+    "exporter": "JSON (hash)",
+    "fileName": "pack-result",
+    "savePath": "E:\\Work\\dev\\fps_system\\Assets\\Textures",
+    "width": 2048,
+    "height": 2048,
+    "fixedSize": false,
+    "powerOfTwo": true,
+    "padding": 1,
+    "extrude": 0,
+    "allowRotation": false,
+    "allowTrim": true,
+    "trimMode": "trim",
+    "alphaThreshold": "0",
+    "detectIdentical": true,
+    "packer": "MaxRectsBin",
+    "packerMethod": "BestShortSideFit"
+  }
+}

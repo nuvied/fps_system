@@ -1,0 +1,869 @@
+{
+  "elements": [
+    {
+      "anchor_max": [
+        0.0,
+        1.0
+      ],
+      "anchor_min": [
+        0.0,
+        1.0
+      ],
+      "anchored_pos": [
+        19.514713287353516,
+        -592.5324096679688
+      ],
+      "bg_color": [
+        0.05999999865889549,
+        0.07999999821186066,
+        0.11999999731779099,
+        0.0
+      ],
+      "binding": 1,
+      "fg_color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 1,
+      "font_scale": 2.0,
+      "id": 1,
+      "image_path": "Assets/Textures/texture-0.png",
+      "mobile_only": false,
+      "name": "HealthBar",
+      "native_size": [
+        388.0,
+        146.0
+      ],
+      "pivot": [
+        0.0,
+        1.0
+      ],
+      "size": [
+        136.0001678466797,
+        54.941162109375
+      ],
+      "slice_borders": [
+        3.0,
+        3.0,
+        2.0,
+        3.0
+      ],
+      "sprite_atlas_path": "Assets/Textures/texture-0.json",
+      "sprite_name": "big_yellow_button.png",
+      "text": "",
+      "type": 3,
+      "use_nine_slice": true,
+      "uv_max": [
+        0.8994140625,
+        0.7998046875
+      ],
+      "uv_min": [
+        0.7099609375,
+        0.728515625
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        0.0,
+        1.0
+      ],
+      "anchor_min": [
+        0.0,
+        1.0
+      ],
+      "anchored_pos": [
+        24.0,
+        -52.0
+      ],
+      "bg_color": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "binding": 2,
+      "fg_color": [
+        0.949999988079071,
+        0.9800000190734863,
+        1.0,
+        0.949999988079071
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 2.0,
+      "id": 2,
+      "image_path": "",
+      "mobile_only": false,
+      "name": "HealthText",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0,
+        1.0
+      ],
+      "size": [
+        160.0,
+        22.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "HP 100",
+      "type": 2,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        1.0,
+        1.0
+      ],
+      "anchor_min": [
+        1.0,
+        1.0
+      ],
+      "anchored_pos": [
+        -17.25,
+        -606.75
+      ],
+      "bg_color": [
+        0.05999999865889549,
+        0.07999999821186066,
+        0.11999999731779099,
+        0.7799999713897705
+      ],
+      "binding": 3,
+      "fg_color": [
+        0.30000001192092896,
+        0.8500000238418579,
+        0.550000011920929,
+        0.949999988079071
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 2.0,
+      "id": 3,
+      "image_path": "",
+      "mobile_only": false,
+      "name": "AmmoBar",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        1.0,
+        1.0
+      ],
+      "size": [
+        220.0,
+        22.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "",
+      "type": 3,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        1.0,
+        1.0
+      ],
+      "anchor_min": [
+        1.0,
+        1.0
+      ],
+      "anchored_pos": [
+        -24.0,
+        -52.0
+      ],
+      "bg_color": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "binding": 4,
+      "fg_color": [
+        0.949999988079071,
+        0.9800000190734863,
+        1.0,
+        0.949999988079071
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 2.0,
+      "id": 4,
+      "image_path": "",
+      "mobile_only": false,
+      "name": "AmmoText",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        1.0,
+        1.0
+      ],
+      "size": [
+        180.0,
+        22.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "30 / 30",
+      "type": 2,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        1.0,
+        1.0
+      ],
+      "anchor_min": [
+        1.0,
+        1.0
+      ],
+      "anchored_pos": [
+        -24.0,
+        -76.0
+      ],
+      "bg_color": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "binding": 5,
+      "fg_color": [
+        0.7200000286102295,
+        0.8199999928474426,
+        0.9599999785423279,
+        0.9200000166893005
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 1.75,
+      "id": 5,
+      "image_path": "",
+      "mobile_only": false,
+      "name": "WeaponName",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        1.0,
+        1.0
+      ],
+      "size": [
+        220.0,
+        20.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "M4 CARBINE",
+      "type": 2,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        0.0,
+        0.0
+      ],
+      "anchor_min": [
+        0.0,
+        0.0
+      ],
+      "anchored_pos": [
+        24.0,
+        20.0
+      ],
+      "bg_color": [
+        0.05999999865889549,
+        0.07999999821186066,
+        0.11999999731779099,
+        0.550000011920929
+      ],
+      "binding": 6,
+      "fg_color": [
+        0.9800000190734863,
+        0.8799999952316284,
+        0.3499999940395355,
+        0.949999988079071
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 2.0,
+      "id": 6,
+      "image_path": "",
+      "mobile_only": false,
+      "name": "ScoreText",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0,
+        0.0
+      ],
+      "size": [
+        180.0,
+        24.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "KILLS: 0",
+      "type": 2,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        0.0,
+        1.0
+      ],
+      "anchor_min": [
+        0.0,
+        1.0
+      ],
+      "anchored_pos": [
+        42.0,
+        -96.0
+      ],
+      "bg_color": [
+        0.8500000238418579,
+        0.8999999761581421,
+        1.0,
+        0.18000000715255737
+      ],
+      "binding": 13,
+      "fg_color": [
+        0.949999988079071,
+        0.9800000190734863,
+        1.0,
+        0.5
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 1.5,
+      "id": 7,
+      "image_path": "",
+      "mobile_only": true,
+      "name": "TouchJoystick",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0,
+        1.0
+      ],
+      "size": [
+        150.0,
+        150.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "",
+      "type": 5,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        1.0,
+        1.0
+      ],
+      "anchor_min": [
+        1.0,
+        1.0
+      ],
+      "anchored_pos": [
+        -36.0,
+        -110.0
+      ],
+      "bg_color": [
+        0.949999988079071,
+        0.3199999928474426,
+        0.25,
+        0.36000001430511475
+      ],
+      "binding": 7,
+      "fg_color": [
+        1.0,
+        1.0,
+        1.0,
+        0.9200000166893005
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 2.0,
+      "id": 8,
+      "image_path": "",
+      "mobile_only": true,
+      "name": "BtnFire",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        1.0,
+        1.0
+      ],
+      "size": [
+        116.0,
+        116.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "FIRE",
+      "type": 4,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        1.0,
+        1.0
+      ],
+      "anchor_min": [
+        1.0,
+        1.0
+      ],
+      "anchored_pos": [
+        -166.0,
+        -104.0
+      ],
+      "bg_color": [
+        0.2800000011920929,
+        0.7200000286102295,
+        0.949999988079071,
+        0.3199999928474426
+      ],
+      "binding": 8,
+      "fg_color": [
+        1.0,
+        1.0,
+        1.0,
+        0.9200000166893005
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 1.7999999523162842,
+      "id": 9,
+      "image_path": "",
+      "mobile_only": true,
+      "name": "BtnADS",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        1.0,
+        1.0
+      ],
+      "size": [
+        88.0,
+        88.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "ADS",
+      "type": 4,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        1.0,
+        1.0
+      ],
+      "anchor_min": [
+        1.0,
+        1.0
+      ],
+      "anchored_pos": [
+        -166.0,
+        -206.0
+      ],
+      "bg_color": [
+        0.949999988079071,
+        0.7799999713897705,
+        0.23999999463558197,
+        0.30000001192092896
+      ],
+      "binding": 9,
+      "fg_color": [
+        1.0,
+        1.0,
+        1.0,
+        0.9200000166893005
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 1.600000023841858,
+      "id": 10,
+      "image_path": "",
+      "mobile_only": true,
+      "name": "BtnReload",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        1.0,
+        1.0
+      ],
+      "size": [
+        84.0,
+        64.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "RLD",
+      "type": 4,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        1.0,
+        1.0
+      ],
+      "anchor_min": [
+        1.0,
+        1.0
+      ],
+      "anchored_pos": [
+        -42.0,
+        -242.0
+      ],
+      "bg_color": [
+        0.3499999940395355,
+        0.8799999952316284,
+        0.5,
+        0.30000001192092896
+      ],
+      "binding": 10,
+      "fg_color": [
+        1.0,
+        1.0,
+        1.0,
+        0.9200000166893005
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 1.600000023841858,
+      "id": 11,
+      "image_path": "",
+      "mobile_only": true,
+      "name": "BtnJump",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        1.0,
+        1.0
+      ],
+      "size": [
+        84.0,
+        68.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "JMP",
+      "type": 4,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        0.5,
+        1.0
+      ],
+      "anchor_min": [
+        0.5,
+        1.0
+      ],
+      "anchored_pos": [
+        0.0,
+        -22.0
+      ],
+      "bg_color": [
+        0.6499999761581421,
+        0.7200000286102295,
+        0.8199999928474426,
+        0.2800000011920929
+      ],
+      "binding": 11,
+      "fg_color": [
+        1.0,
+        1.0,
+        1.0,
+        0.9200000166893005
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 1.600000023841858,
+      "id": 12,
+      "image_path": "",
+      "mobile_only": true,
+      "name": "BtnSwitch",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "size": [
+        120.0,
+        52.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "SWAP",
+      "type": 4,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        1.0,
+        0.0
+      ],
+      "anchor_min": [
+        1.0,
+        0.0
+      ],
+      "anchored_pos": [
+        -24.0,
+        20.0
+      ],
+      "bg_color": [
+        0.3499999940395355,
+        0.41999998688697815,
+        0.5,
+        0.3499999940395355
+      ],
+      "binding": 12,
+      "fg_color": [
+        1.0,
+        1.0,
+        1.0,
+        0.9200000166893005
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 1.600000023841858,
+      "id": 13,
+      "image_path": "",
+      "mobile_only": true,
+      "name": "BtnAutoFire",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        1.0,
+        0.0
+      ],
+      "size": [
+        108.0,
+        44.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "AUTO",
+      "type": 4,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    }
+  ],
+  "name": "Default FPS HUD",
+  "safe_area": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ]
+}
