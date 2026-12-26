@@ -30,6 +30,14 @@ void InputSystem::BeginFrame() {
 void InputSystem::ProcessEvent(const SDL_Event& event, const Window& window) {
     switch (event.type) {
         case SDL_EVENT_KEY_DOWN: {
+            if (event.key.scancode == SDL_SCANCODE_BACKSPACE) {
+                m_state.textBackspacePressed = true;
+                break;
+            }
+            if ((event.key.mod & SDL_KMOD_CTRL) != 0 && event.key.scancode == SDL_SCANCODE_V) {
+                m_state.textPastePressed = true;
+                break;
+            }
             if (event.key.repeat) {
                 break;
             }
@@ -232,6 +240,17 @@ void InputSystem::ProcessEvent(const SDL_Event& event, const Window& window) {
             }
             break;
         }
+        case SDL_EVENT_TEXT_INPUT: {
+            if (event.text.text) {
+                for (const char* p = event.text.text; *p != '\0'; ++p) {
+                    const unsigned char ch = static_cast<unsigned char>(*p);
+                    if (ch >= 32 && ch <= 126) {
+                        m_state.textInputChars.push_back(static_cast<char>(ch));
+                    }
+                }
+            }
+            break;
+        }
         default:
             break;
     }
@@ -301,6 +320,9 @@ void InputSystem::ConsumeFixedStepActions() {
     m_state.toggleShadowsPressed = false;
     m_state.cycleRenderScalePressed = false;
     m_state.uiClickPressed = false;
+    m_state.textInputChars.clear();
+    m_state.textBackspacePressed = false;
+    m_state.textPastePressed = false;
     m_state.weaponSwitch = -1;
     m_touchSlideGrace = false;
 }

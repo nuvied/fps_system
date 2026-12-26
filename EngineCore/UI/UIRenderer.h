@@ -149,10 +149,11 @@ struct MultiplayerRosterEntry {
 struct MultiplayerMenuState {
     bool inSession = false;
     bool isHost = false;
+    bool editingDirectAddress = false;
     const char* statusText = "OFFLINE";
     const char* modeName = "PVP: TEAM DEATHMATCH";
     const char* sceneName = "CityBlocks";
-    const char* directIp = "127.0.0.1";
+    const char* directIp = "127.0.0.1:27015";
     const MultiplayerLanEntry* lanServers = nullptr;
     int lanServerCount = 0;
     const MultiplayerRosterEntry* roster = nullptr;
@@ -163,6 +164,7 @@ enum class MultiplayerMenuAction : uint8_t {
     None = 0,
     Back,
     HostLan,
+    EditDirectAddress,
     JoinDirect,
     CycleMode,
     CycleScene,

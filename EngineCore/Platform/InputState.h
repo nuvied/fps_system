@@ -1,6 +1,7 @@
 #pragma once
 
 #include <glm/vec2.hpp>
+#include <string>
 
 namespace fps::platform {
 
@@ -63,6 +64,9 @@ struct InputState {
     bool autoFireEnabled = false;
     bool uiClickPressed = false;
     glm::vec2 uiClickPos{0.0f, 0.0f}; // Drawable pixel coordinates of left-click / tap when cursor is free
+    std::string textInputChars;       // Printable ASCII typed via SDL_EVENT_TEXT_INPUT (PC + Android on-screen keyboard)
+    bool textBackspacePressed = false;
+    bool textPastePressed = false;
 };
 
 } // namespace fps::platform

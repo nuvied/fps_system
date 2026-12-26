@@ -40,6 +40,20 @@ void WeaponStateMachine::RefillAllAmmo() {
     }
 }
 
+void WeaponStateMachine::ResetAllWeaponsFull() {
+    for (auto& w : m_weapons) {
+        w.ammoInMag = w.config.ammo.magSize;
+        w.reserveAmmo = w.config.ammo.magSize * 4;
+    }
+    m_state = WeaponState::Idle;
+    m_stateTimer = 0.0f;
+    m_stateDuration = 0.0f;
+    m_fireCooldown = 0.0f;
+    m_adsAlpha = 0.0f;
+    m_isEmptyReload = false;
+    m_recoil.Reset();
+}
+
 bool WeaponStateMachine::EquipSlot(int slotIndex, bool instant) {
     if (slotIndex < 0 || slotIndex >= static_cast<int>(m_weapons.size())) {
         return false;

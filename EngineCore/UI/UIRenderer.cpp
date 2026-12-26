@@ -2266,9 +2266,26 @@ void UIRenderer::RenderMultiplayerMenu(int viewportW, int viewportH, const Multi
     const float btnW = leftW - 32.0f * sc;
     if (!state.inSession) {
         DrawTacticalButton(btnX, topY + 46.0f * sc, btnW, 44.0f * sc, sc, sw, sh, "[ HOST LAN / IP SERVER ]", true, true);
-        char joinBuf[80];
-        std::snprintf(joinBuf, sizeof(joinBuf), "[ JOIN DIRECT: %s:27015 ]", state.directIp ? state.directIp : "127.0.0.1");
-        DrawTacticalButton(btnX, topY + 100.0f * sc, btnW, 40.0f * sc, sc, sw, sh, joinBuf, false, false);
+
+        // Editable Server Address (IP:PORT or playit.gg hostname:port) + JOIN button
+        const float addrW = btnW * 0.68f - 4.0f * sc;
+        const float joinW = btnW - addrW - 8.0f * sc;
+        const float rowY = topY + 100.0f * sc;
+        const glm::vec4 addrBg = state.editingDirectAddress
+            ? glm::vec4{0.08f, 0.22f, 0.34f, 0.96f}
+            : glm::vec4{0.05f, 0.10f, 0.16f, 0.92f};
+        const glm::vec4 addrBorder = state.editingDirectAddress
+            ? glm::vec4{1.0f, 0.86f, 0.32f, 1.0f}
+            : glm::vec4{0.30f, 0.78f, 0.98f, 0.72f};
+        DrawTacticalFrame(btnX, rowY, addrW, 42.0f * sc, sc, sw, sh, addrBg, addrBorder, addrBorder, 7.0f);
+        char addrBuf[96];
+        std::snprintf(addrBuf, sizeof(addrBuf), "%s%s",
+                      state.directIp ? state.directIp : "127.0.0.1:27015",
+                      state.editingDirectAddress ? "_" : "");
+        DrawBitmapText(addrBuf, btnX + 10.0f * sc, rowY + 14.0f * sc, 1.40f * sc, sw, sh, {0.96f, 0.98f, 1.0f, 1.0f});
+        DrawTacticalButton(btnX + addrW + 8.0f * sc, rowY, joinW, 42.0f * sc, sc, sw, sh, "[ JOIN ]", true, false);
+        DrawBitmapText(state.editingDirectAddress ? "TYPE OR CTRL+V PASTE HOST:PORT, PRESS ENTER" : "TAP BOX TO EDIT IP:PORT (TAILSCALE / PLAYIT.GG)",
+                       btnX + 2.0f * sc, rowY + 48.0f * sc, 1.15f * sc, sw, sh, {0.58f, 0.76f, 0.88f, 0.85f});
     } else {
         DrawTacticalButton(btnX, topY + 46.0f * sc, btnW, 40.0f * sc, sc, sw, sh, "[ DISCONNECT FROM SESSION ]", false, false);
         if (state.isHost) {
@@ -2379,7 +2396,10 @@ MultiplayerMenuAction UIRenderer::HitTestMultiplayerMenu(int viewportW, int view
 
     if (!inSession) {
         if (hit(btnX, topY + 46.0f * sc, btnW, 44.0f * sc)) return MultiplayerMenuAction::HostLan;
-        if (hit(btnX, topY + 100.0f * sc, btnW, 40.0f * sc)) return MultiplayerMenuAction::JoinDirect;
+        const float addrW = btnW * 0.68f - 4.0f * sc;
+        const float joinW = btnW - addrW - 8.0f * sc;
+        if (hit(btnX, topY + 100.0f * sc, addrW, 42.0f * sc)) return MultiplayerMenuAction::EditDirectAddress;
+        if (hit(btnX + addrW + 8.0f * sc, topY + 100.0f * sc, joinW, 42.0f * sc)) return MultiplayerMenuAction::JoinDirect;
     } else {
         if (hit(btnX, topY + 46.0f * sc, btnW, 40.0f * sc)) return MultiplayerMenuAction::Disconnect;
         if (isHost) {

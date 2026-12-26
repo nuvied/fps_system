@@ -31,9 +31,11 @@
 #include "UI/UILayout.h"
 #include "UI/UIRenderer.h"
 
+#include <SDL3/SDL_clipboard.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_iostream.h>
+#include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3/SDL_messagebox.h>
 #if defined(__ANDROID__)
@@ -319,6 +321,7 @@ protected:
         LoadRuntimeSettings();
         m_campaignProgress.LoadFromJson("campaign_progress.json");
         m_campaignData.LoadFromJson(ResolveInAssets("Campaign/missions.json"));
+        LoadLastServerAddress();
         m_renderer.SetRenderScale(m_renderScale);
         m_audio.SetMasterVolume(m_masterVolume);
 
@@ -672,6 +675,8 @@ protected:
         m_headshotCount = 0;
         m_missionElapsedSec = 0.0f;
         m_hitmarkerTimer = 0.0f;
+        m_mpWaitingRespawn = false;
+        m_mpRespawnCountdown = 0.0f;
         m_vfx.Reset();
         m_grenades.Reset();
         m_gameplay.RestoreDoorTransforms(m_level);
@@ -959,9 +964,60 @@ protected:
         if (m_matchState == MatchState::MultiplayerLobby) {
             m_netSession.FixedUpdate(fixedDt);
 
+            auto connectDirect = [&]() {
+                std::string host;
+                uint16_t port = fps::net::kDefaultServerPort;
+                ParseHostPort(m_mpDirectIp, host, port);
+                SaveLastServerAddress();
+                if (m_mpEditingAddress) {
+                    m_mpEditingAddress = false;
+                    SDL_StopTextInput(GetWindow().GetHandle());
+                }
+                m_netSession.ConnectToServer("Operator_Client", host, port);
+                m_audio.Play2D(fps::audio::SoundId::Equip, 0.55f, 0.02f);
+            };
+
+            if (m_mpEditingAddress) {
+                auto appendFiltered = [&](const char* str) {
+                    if (!str) return;
+                    for (const char* p = str; *p != '\0' && m_mpDirectIp.size() < 64; ++p) {
+                        const char c = *p;
+                        if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                            c == '.' || c == ':' || c == '-' || c == '_') {
+                            m_mpDirectIp.push_back(c);
+                        }
+                    }
+                };
+                if (!input.textInputChars.empty()) {
+                    appendFiltered(input.textInputChars.c_str());
+                }
+                if (input.textBackspacePressed && !m_mpDirectIp.empty()) {
+                    m_mpDirectIp.pop_back();
+                }
+                if (input.textPastePressed) {
+                    if (char* clip = SDL_GetClipboardText()) {
+                        m_mpDirectIp.clear();
+                        appendFiltered(clip);
+                        SDL_free(clip);
+                    }
+                }
+                if (input.menuConfirmPressed) {
+                    connectDirect();
+                    return;
+                }
+                if (input.pausePressed) {
+                    m_mpEditingAddress = false;
+                    SDL_StopTextInput(GetWindow().GetHandle());
+                }
+            }
+
             std::string netScene;
             fps::net::NetMatchMode netMode = fps::net::NetMatchMode::PvP_TDM;
             if (m_netSession.ConsumeMatchStart(netScene, netMode)) {
+                if (m_mpEditingAddress) {
+                    m_mpEditingAddress = false;
+                    SDL_StopTextInput(GetWindow().GetHandle());
+                }
                 const int targetIdx = FindProjectSceneIndexByName(netScene);
                 if (!m_levelLoaded || m_activeSceneIndex != targetIdx) {
                     LoadSceneAtIndex(targetIdx, false);
@@ -980,6 +1036,11 @@ protected:
                 const MAct act = fps::ui::UIRenderer::HitTestMultiplayerMenu(
                     dw, dh, m_netSession.IsActive(), m_netSession.IsServer(),
                     static_cast<int>(lanSrvs.size()), input.uiClickPos.x, input.uiClickPos.y);
+                if (act != MAct::EditDirectAddress && m_mpEditingAddress) {
+                    m_mpEditingAddress = false;
+                    SDL_StopTextInput(GetWindow().GetHandle());
+                    SaveLastServerAddress();
+                }
                 if (act == MAct::Back) {
                     m_netSession.Disconnect();
                     m_netSession.StopLanDiscovery();
@@ -992,9 +1053,12 @@ protected:
                         : "CityBlocks";
                     m_netSession.StartListenServer("Operator_Host", hostScene, fps::net::NetMatchMode::PvP_TDM);
                     m_audio.Play2D(fps::audio::SoundId::Equip, 0.55f, 0.02f);
+                } else if (act == MAct::EditDirectAddress) {
+                    m_mpEditingAddress = true;
+                    SDL_StartTextInput(GetWindow().GetHandle());
+                    m_audio.Play2D(fps::audio::SoundId::DryFire, 0.40f, 0.02f);
                 } else if (act == MAct::JoinDirect) {
-                    m_netSession.ConnectToServer("Operator_Client", m_mpDirectIp, fps::net::kDefaultServerPort);
-                    m_audio.Play2D(fps::audio::SoundId::Equip, 0.55f, 0.02f);
+                    connectDirect();
                 } else if (act == MAct::Disconnect) {
                     m_netSession.Disconnect();
                     m_netSession.StartLanDiscovery();
@@ -1142,7 +1206,12 @@ protected:
                         RestartMatch(true);
                         return;
                     case Act::QuitToMenu:
-                        if (m_netSession.IsActive()) {
+                        if (m_mpWaitingRespawn) {
+                char respMsg[64];
+                std::snprintf(respMsg, sizeof(respMsg), "ELIMINATED  //  RESPAWNING IN %.1fS", m_mpRespawnCountdown);
+                m_uiRenderer.RenderAlertBanner(dw, dh, respMsg, 1.0f, false);
+            }
+            if (m_netSession.IsActive()) {
                             ClearRemotePlayerHitboxes();
                             m_netSession.Disconnect();
                         }
@@ -1229,6 +1298,20 @@ protected:
         if (!GetWindow().IsRelativeMouseMode() && !GetInput().GetTouchHud().visible) {
             m_matchState = MatchState::Paused;
             return;
+        }
+
+        if (m_mpWaitingRespawn) {
+            m_mpRespawnCountdown = std::max(0.0f, m_mpRespawnCountdown - fixedDt);
+            input.moveVec2 = {0.0f, 0.0f};
+            input.fireHeld = false;
+            input.firePressed = false;
+            input.adsHeld = false;
+            input.jumpPressed = false;
+            input.sprintHeld = false;
+            input.crouchHeld = false;
+            input.grenadePressed = false;
+            input.meleePressed = false;
+            input.reloadPressed = false;
         }
 
         const float adsSensScale = (1.0f - m_weapons.GetAdsAlpha() * 0.45f) * m_lookSensitivity;
@@ -1607,14 +1690,18 @@ protected:
             GetWindow().SetRelativeMouseMode(false);
         }
         if (m_combat.ConsumePlayerRespawnRequest()) {
-            const bool arenaRespawn = (m_level.gameMode.type == fps::gameplay::GameModeType::TeamDeathmatch ||
-                                       m_level.gameMode.type == fps::gameplay::GameModeType::FreeForAll);
-            if (arenaRespawn) {
-                m_player.Initialize(m_physics, m_scene.FindPlayerSpawn(m_level));
-                m_screenEffects.StartFadeIn(0.35f, {0.4f, 0.02f, 0.02f});
-            } else {
-                m_matchState = MatchState::PlayerDead;
-                GetWindow().SetRelativeMouseMode(false);
+            if (!IsMultiplayerPvP()) {
+                const bool arenaRespawn = (m_level.gameMode.type == fps::gameplay::GameModeType::TeamDeathmatch ||
+                                           m_level.gameMode.type == fps::gameplay::GameModeType::FreeForAll);
+                if (arenaRespawn) {
+                    m_player.Initialize(m_physics, m_scene.FindPlayerSpawn(m_level));
+                    m_weapons.ResetAllWeaponsFull();
+                    m_grenades.Reset();
+                    m_screenEffects.StartFadeIn(0.35f, {0.4f, 0.02f, 0.02f});
+                } else {
+                    m_matchState = MatchState::PlayerDead;
+                    GetWindow().SetRelativeMouseMode(false);
+                }
             }
         }
 
@@ -1669,6 +1756,10 @@ protected:
                 const auto& rd = repDmgs[di];
                 if (rd.victimId == m_netSession.GetLocalPlayerId()) {
                     m_combat.ApplyDamageToPlayer(m_eventBus, rd.damage, rd.sourcePos, m_camera.GetPosition());
+                    if (rd.isKill) {
+                        m_mpWaitingRespawn = true;
+                        m_mpRespawnCountdown = 3.0f;
+                    }
                 } else if (rd.attackerId == m_netSession.GetLocalPlayerId()) {
                     m_hitmarkerTimer = 0.22f;
                     m_hitmarkerHeadshot = rd.isHeadshot;
@@ -1688,9 +1779,13 @@ protected:
             if (rRespCount > 0) {
                 for (int ri = 0; ri < rRespCount; ++ri) {
                     if (repResps[ri].playerId == m_netSession.GetLocalPlayerId()) {
+                        m_mpWaitingRespawn = false;
+                        m_mpRespawnCountdown = 0.0f;
                         m_player.Initialize(m_physics, repResps[ri].spawnPos);
                         m_camera.SetYawPitch(repResps[ri].yaw, 0.0f);
                         m_combat.RestorePlayerState(100.0f, 50.0f);
+                        m_weapons.ResetAllWeaponsFull();
+                        m_grenades.Reset();
                         m_screenEffects.StartFadeIn(0.35f, {0.35f, 0.04f, 0.04f});
                     }
                 }
@@ -1743,7 +1838,7 @@ protected:
                 SubmitRemotePlayerDraws();
             }
             m_vfx.SubmitDraws(m_renderer);
-            if (!inCutscene && (m_matchState == MatchState::Playing || m_matchState == MatchState::Paused ||
+            if (!inCutscene && !m_mpWaitingRespawn && (m_matchState == MatchState::Playing || m_matchState == MatchState::Paused ||
                 (m_matchState == MatchState::Loadout && m_loadoutFromPause))) {
                 fps::renderer::AmbientCubeProbe vmProbe{};
                 if (m_level.lightProbes.IsValid()) {
@@ -1844,6 +1939,11 @@ protected:
             cfb.killFeed = m_killFeed.empty() ? nullptr : m_killFeed.data();
             cfb.killFeedCount = static_cast<int>(m_killFeed.size());
             m_uiRenderer.RenderCombatFeedback(dw, dh, cfb);
+            if (m_mpWaitingRespawn) {
+                char respMsg[64];
+                std::snprintf(respMsg, sizeof(respMsg), "ELIMINATED  //  RESPAWNING IN %.1fS", m_mpRespawnCountdown);
+                m_uiRenderer.RenderAlertBanner(dw, dh, respMsg, 1.0f, false);
+            }
             if (m_netSession.IsActive()) {
                 char mpBanner[96];
                 if (m_netSession.GetMatchMode() == fps::net::NetMatchMode::PvP_TDM) {
@@ -2082,6 +2182,7 @@ protected:
             fps::ui::MultiplayerMenuState ms{};
             ms.inSession = m_netSession.IsActive();
             ms.isHost = m_netSession.IsServer();
+            ms.editingDirectAddress = m_mpEditingAddress;
             ms.statusText = m_netSession.GetStatusText().c_str();
             ms.modeName = fps::net::GetNetMatchModeName(m_netSession.GetMatchMode());
             ms.sceneName = m_netSession.GetSceneName().c_str();
@@ -2496,8 +2597,42 @@ private:
 
     // Multiplayer session, remote player hitboxes & rendering
     fps::net::NetSession m_netSession;
-    std::string m_mpDirectIp = "127.0.0.1";
+    std::string m_mpDirectIp = "127.0.0.1:27015";
+    bool m_mpEditingAddress = false;
     int m_mpSceneIdx = 0;
+    bool m_mpWaitingRespawn = false;
+    float m_mpRespawnCountdown = 0.0f;
+
+    static void ParseHostPort(const std::string& addr, std::string& outHost, uint16_t& outPort) {
+        outHost = addr;
+        outPort = fps::net::kDefaultServerPort;
+        const size_t colon = addr.rfind(':');
+        if (colon != std::string::npos && colon + 1 < addr.size()) {
+            outHost = addr.substr(0, colon);
+            try {
+                const int p = std::stoi(addr.substr(colon + 1));
+                if (p > 0 && p <= 65535) outPort = static_cast<uint16_t>(p);
+            } catch (...) {}
+        }
+        if (outHost.empty()) outHost = "127.0.0.1";
+    }
+
+    void LoadLastServerAddress() {
+        std::ifstream is("last_server.txt");
+        if (!is.is_open()) return;
+        std::string line;
+        if (std::getline(is, line) && !line.empty()) {
+            while (!line.empty() && (line.back() == '\r' || line.back() == '\n' || line.back() == ' ')) {
+                line.pop_back();
+            }
+            if (!line.empty()) m_mpDirectIp = line;
+        }
+    }
+
+    void SaveLastServerAddress() const {
+        std::ofstream os("last_server.txt", std::ios::trunc);
+        if (os.is_open()) os << m_mpDirectIp << "\n";
+    }
     fps::renderer::Mesh m_remoteBodyMesh;
     fps::renderer::Mesh m_remoteHeadMesh;
     fps::renderer::Texture m_remoteTex;

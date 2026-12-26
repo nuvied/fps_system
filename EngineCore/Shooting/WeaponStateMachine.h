@@ -54,6 +54,7 @@ public:
     void ClearWeapons();
     void AddWeapon(WeaponConfig config);
     void RefillAllAmmo();
+    void ResetAllWeaponsFull();
     bool EquipSlot(int slotIndex, bool instant = false);
 
     WeaponStepOutput FixedUpdate(float fixedDt,
