@@ -25,12 +25,13 @@ float RecoilSpring::NextRandomFloat(float minVal, float maxVal) {
     return minVal + (maxVal - minVal) * unit;
 }
 
-void RecoilSpring::ApplyShotKick(const RecoilConfig& cfg) {
-    const float yawKick = NextRandomFloat(cfg.yawKickRange.x, cfg.yawKickRange.y);
+void RecoilSpring::ApplyShotKick(const RecoilConfig& cfg, float adsAlpha) {
+    const float recoilScale = glm::mix(1.0f, std::clamp(cfg.adsRecoilMultiplier, 0.0f, 2.0f), std::clamp(adsAlpha, 0.0f, 1.0f));
+    const float yawKick = NextRandomFloat(cfg.yawKickRange.x, cfg.yawKickRange.y) * recoilScale;
     m_targetDeg.x += yawKick;
-    m_targetDeg.y = std::min(m_targetDeg.y + cfg.pitchKick, 18.0f);
-    m_bloomDeg = std::min(m_bloomDeg + cfg.bloomPerShot, 6.0f);
-    m_viewmodelKick = std::min(m_viewmodelKick + 0.65f, 1.0f);
+    m_targetDeg.y = std::min(m_targetDeg.y + cfg.pitchKick * recoilScale, 18.0f);
+    m_bloomDeg = std::min(m_bloomDeg + cfg.bloomPerShot * recoilScale, 6.0f);
+    m_viewmodelKick = std::min(m_viewmodelKick + 0.65f * recoilScale, 1.0f);
 }
 
 void RecoilSpring::FixedUpdate(float fixedDt, const RecoilConfig& cfg) {

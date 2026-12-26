@@ -22,12 +22,14 @@ struct Grenade {
     glm::vec3 velocity{0.0f};
     float fuseTimer = 2.2f;
     float spin = 0.0f;
+    bool isEnemy = false;
 };
 
 struct GrenadeExplosion {
     glm::vec3 position{0.0f};
     float radius = 6.5f;
     float maxDamage = 140.0f;
+    bool isEnemy = false;
 };
 
 class GrenadeSystem {
@@ -39,6 +41,13 @@ public:
     void Reset();
 
     bool ThrowGrenade(const glm::vec3& origin, const glm::vec3& forward);
+    bool ThrowEnemyGrenade(const glm::vec3& origin, const glm::vec3& velocity, float fuseSec = 2.4f);
+
+    // Returns true if an active enemy grenade is within `warnRadius` of `playerPos` (outputs closest grenade world pos)
+    [[nodiscard]] bool FindNearestEnemyGrenade(const glm::vec3& playerPos, float warnRadius, glm::vec3& outPos) const;
+
+    // Copies world positions of all active grenades into `outPositions` (for AI grenade evasion)
+    int GetActiveGrenadePositions(glm::vec3* outPositions, int maxCount) const;
 
     // Advances pooled grenades with gravity & Jolt bounces; returns count of detonations this step
     int FixedUpdate(const physics::PhysicsWorld& physics,

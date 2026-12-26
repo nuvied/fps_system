@@ -233,6 +233,7 @@ bool LoadGltfModel(const std::string& path, ModelAsset& outModel) {
             const cgltf_accessor* posAcc = nullptr;
             const cgltf_accessor* normAcc = nullptr;
             const cgltf_accessor* uvAcc = nullptr;
+            const cgltf_accessor* uv2Acc = nullptr;
             const cgltf_accessor* jointsAcc = nullptr;
             const cgltf_accessor* weightsAcc = nullptr;
 
@@ -245,7 +246,10 @@ bool LoadGltfModel(const std::string& path, ModelAsset& outModel) {
                 const cgltf_attribute& attr = prim.attributes[a];
                 if (attr.type == cgltf_attribute_type_position) posAcc = attr.data;
                 else if (attr.type == cgltf_attribute_type_normal) normAcc = attr.data;
-                else if (attr.type == cgltf_attribute_type_texcoord && (static_cast<int>(attr.index) == targetUvSet || (!uvAcc && attr.index == 0))) uvAcc = attr.data;
+                else if (attr.type == cgltf_attribute_type_texcoord) {
+                    if (static_cast<int>(attr.index) == targetUvSet || (!uvAcc && attr.index == 0)) uvAcc = attr.data;
+                    if (attr.index == 1) uv2Acc = attr.data;
+                }
                 else if (attr.type == cgltf_attribute_type_joints && attr.index == 0) jointsAcc = attr.data;
                 else if (attr.type == cgltf_attribute_type_weights && attr.index == 0) weightsAcc = attr.data;
             }
@@ -257,6 +261,7 @@ bool LoadGltfModel(const std::string& path, ModelAsset& outModel) {
             SubMeshData sub;
             sub.name = mesh.name ? mesh.name : ("Mesh_" + std::to_string(m));
             sub.isSkinned = (jointsAcc != nullptr && weightsAcc != nullptr && asset.hasSkinning);
+            sub.hasUv2 = (uv2Acc != nullptr);
             sub.vertices.resize(posAcc->count);
 
             for (size_t v = 0; v < posAcc->count; ++v) {
@@ -274,6 +279,13 @@ bool LoadGltfModel(const std::string& path, ModelAsset& outModel) {
                     float uv[2] = {};
                     cgltf_accessor_read_float(uvAcc, v, uv, 2);
                     sv.uv = {uv[0], uv[1]};
+                }
+                if (uv2Acc) {
+                    float uv2[2] = {};
+                    cgltf_accessor_read_float(uv2Acc, v, uv2, 2);
+                    sv.uv2 = {uv2[0], uv2[1]};
+                } else {
+                    sv.uv2 = sv.uv;
                 }
                 if (jointsAcc && weightsAcc) {
                     cgltf_uint j[4] = {0, 0, 0, 0};
@@ -381,16 +393,71 @@ bool LoadGltfModel(const std::string& path, ModelAsset& outModel) {
             mn.scale = {node->scale[0], node->scale[1], node->scale[2]};
         }
 
+        std::vector<int> instancedSubMeshes;
         if (node->mesh) {
             auto mit = meshToSubMeshes.find(node->mesh);
             if (mit != meshToSubMeshes.end()) {
-                mn.subMeshIndices = mit->second;
+                if (node->has_mesh_gpu_instancing && node->mesh_gpu_instancing.attributes_count > 0) {
+                    instancedSubMeshes = mit->second;
+                } else {
+                    mn.subMeshIndices = mit->second;
+                }
             }
         }
 
         asset.nodes.push_back(std::move(mn));
         if (parentIdx >= 0) {
             asset.nodes[parentIdx].children.push_back(myIdx);
+        }
+
+        // Expand glTF EXT_mesh_gpu_instancing into child nodes sharing the same subMeshIndices
+        // (ForwardRenderer automatically batches them into glDrawElementsInstanced!)
+        if (!instancedSubMeshes.empty() && node->has_mesh_gpu_instancing) {
+            const cgltf_accessor* accT = nullptr;
+            const cgltf_accessor* accR = nullptr;
+            const cgltf_accessor* accS = nullptr;
+            size_t instCount = 0;
+            for (size_t a = 0; a < node->mesh_gpu_instancing.attributes_count; ++a) {
+                const auto& attr = node->mesh_gpu_instancing.attributes[a];
+                if (!attr.data || !attr.name) continue;
+                if (std::strcmp(attr.name, "TRANSLATION") == 0) {
+                    accT = attr.data;
+                    instCount = std::max(instCount, static_cast<size_t>(attr.data->count));
+                } else if (std::strcmp(attr.name, "ROTATION") == 0) {
+                    accR = attr.data;
+                    instCount = std::max(instCount, static_cast<size_t>(attr.data->count));
+                } else if (std::strcmp(attr.name, "SCALE") == 0) {
+                    accS = attr.data;
+                    instCount = std::max(instCount, static_cast<size_t>(attr.data->count));
+                }
+            }
+            for (size_t ii = 0; ii < instCount; ++ii) {
+                const int instNodeIdx = static_cast<int>(asset.nodes.size());
+                ModelNode imn;
+                imn.name = asset.nodes[myIdx].name + "_Inst_" + std::to_string(ii);
+                imn.parentIndex = myIdx;
+                if (accT && ii < accT->count) {
+                    cgltf_float v[3] = {0.0f, 0.0f, 0.0f};
+                    cgltf_accessor_read_float(accT, ii, v, 3);
+                    imn.translation = {v[0], v[1], v[2]};
+                }
+                if (accR && ii < accR->count) {
+                    cgltf_float q[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+                    cgltf_accessor_read_float(accR, ii, q, 4);
+                    imn.rotation = glm::normalize(glm::quat(q[3], q[0], q[1], q[2]));
+                }
+                if (accS && ii < accS->count) {
+                    cgltf_float s[3] = {1.0f, 1.0f, 1.0f};
+                    cgltf_accessor_read_float(accS, ii, s, 3);
+                    imn.scale = {s[0], s[1], s[2]};
+                }
+                imn.localMatrix = glm::translate(glm::mat4(1.0f), imn.translation) *
+                                  glm::mat4_cast(imn.rotation) *
+                                  glm::scale(glm::mat4(1.0f), imn.scale);
+                imn.subMeshIndices = instancedSubMeshes;
+                asset.nodes.push_back(std::move(imn));
+                asset.nodes[myIdx].children.push_back(instNodeIdx);
+            }
         }
 
         for (size_t c = 0; c < node->children_count; ++c) {
@@ -463,7 +530,10 @@ bool LoadFbxModel(const std::string& path, ModelAsset& outModel) {
 
             Bone b;
             b.name = cluster->bone_node->name.length > 0 ? cluster->bone_node->name.data : ("Bone_" + std::to_string(boneIdx));
-            b.inverseBindMatrix = ConvertUfbxMatrix(cluster->geometry_to_bone);
+            // Store shared world-to-bind-bone matrix (inverse of bind_to_world) so all skinned meshes
+            // in a multi-mesh FBX share the exact same inverse bind matrix after baking geometry_to_world.
+            const ufbx_matrix worldToBindBone = ufbx_matrix_invert(&cluster->bind_to_world);
+            b.inverseBindMatrix = ConvertUfbxMatrix(worldToBindBone);
 
             // Use node_to_parent so FBX pre-rotations/pivots are faithfully preserved
             DecomposeTRS(ConvertUfbxMatrix(cluster->bone_node->node_to_parent),
@@ -473,7 +543,9 @@ bool LoadFbxModel(const std::string& path, ModelAsset& outModel) {
     }
 
     // Resolve bone parent indices & preserve non-bone ancestor world transforms for root bones
+    std::vector<glm::mat4> bindWorldMats(boneNodes.size(), glm::mat4(1.0f));
     for (size_t i = 0; i < boneNodes.size(); ++i) {
+        bindWorldMats[i] = glm::inverse(asset.skeleton.bones[i].inverseBindMatrix);
         const ufbx_node* parent = boneNodes[i]->parent;
         if (parent) {
             auto it = nodeToBone.find(parent);
@@ -483,6 +555,18 @@ bool LoadFbxModel(const std::string& path, ModelAsset& outModel) {
                 asset.skeleton.bones[i].rootParentTransform = ConvertUfbxMatrix(parent->node_to_world);
             }
         }
+    }
+
+    // Reconstruct true local bind-pose TRS from cluster bind_to_world matrices.
+    // Many Maya/MotionBuilder FBX files (e.g. RifleAnimsetPro) export node_to_parent at frame 0
+    // of an animation instead of the true T-pose bind pose, which breaks delta retargeting.
+    for (size_t i = 0; i < boneNodes.size(); ++i) {
+        Bone& b = asset.skeleton.bones[i];
+        const glm::mat4 parentBindW = (b.parentIndex >= 0 && b.parentIndex < static_cast<int>(bindWorldMats.size()))
+            ? bindWorldMats[b.parentIndex]
+            : b.rootParentTransform;
+        const glm::mat4 trueBindLocal = glm::inverse(parentBindW) * bindWorldMats[i];
+        DecomposeTRS(trueBindLocal, b.bindTranslation, b.bindRotation, b.bindScale);
     }
     asset.hasSkinning = !asset.skeleton.bones.empty();
 
@@ -604,15 +688,20 @@ bool LoadFbxModel(const std::string& path, ModelAsset& outModel) {
         const ufbx_skin_deformer* skin = (mesh->skin_deformers.count > 0) ? mesh->skin_deformers.data[0] : nullptr;
         const bool isSkinned = (skin != nullptr && asset.hasSkinning);
 
-        // Skinned FBX vertices stay in geometry space (cluster->geometry_to_bone expects geometry space).
+        // Skinned FBX vertices are baked into shared bind-world space (node->geometry_to_world) so every
+        // skinned mesh matches the shared inverse(bind_to_world) matrices regardless of per-mesh transforms.
         // Static FBX vertices bake geometry_to_node so node->node_to_parent handles hierarchical transforms!
-        const glm::mat4 geomMat = isSkinned ? glm::mat4(1.0f) : ConvertUfbxMatrix(node->geometry_to_node);
-        const glm::mat3 normMat = glm::mat3(geomMat);
+        const glm::mat4 geomMat = isSkinned ? ConvertUfbxMatrix(node->geometry_to_world) : ConvertUfbxMatrix(node->geometry_to_node);
+        const glm::mat3 geom3(geomMat);
+        const glm::mat3 normMat = (std::fabs(glm::determinant(geom3)) > 1e-12f)
+            ? glm::transpose(glm::inverse(geom3))
+            : geom3;
 
         auto buildSubMeshFromFaces = [&](const uint32_t* faceIndices, size_t faceCount, const ufbx_material* mat, const std::string& subName) {
             SubMeshData sub;
             sub.name = subName;
             sub.isSkinned = isSkinned;
+            sub.hasUv2 = (mesh->uv_sets.count > 1 && mesh->uv_sets.data[1].vertex_uv.exists);
             sub.vertices.reserve(faceCount * 3);
             sub.indices.reserve(faceCount * 3);
             applyFbxMaterial(mat, sub);
@@ -642,6 +731,12 @@ bool LoadFbxModel(const std::string& path, ModelAsset& outModel) {
                     if (mesh->vertex_uv.exists) {
                         const ufbx_vec2 uv = ufbx_get_vertex_vec2(&mesh->vertex_uv, cornerIdx);
                         sv.uv = {static_cast<float>(uv.x), 1.0f - static_cast<float>(uv.y)};
+                    }
+                    if (sub.hasUv2) {
+                        const ufbx_vec2 uv2 = ufbx_get_vertex_vec2(&mesh->uv_sets.data[1].vertex_uv, cornerIdx);
+                        sv.uv2 = {static_cast<float>(uv2.x), 1.0f - static_cast<float>(uv2.y)};
+                    } else {
+                        sv.uv2 = sv.uv;
                     }
 
                     if (skin) {
@@ -767,6 +862,48 @@ bool LoadModelFromFile(const std::string& path, ModelAsset& outModel) {
     return false;
 }
 
+namespace {
+
+bool UploadTextureRgbaWithMobileCap(int w, int h, const unsigned char* pixels, renderer::Texture& outTexture) {
+#if defined(FPS_USE_GLES3)
+    constexpr int kMobileMaxTexDim = 1024;
+    if (w > kMobileMaxTexDim || h > kMobileMaxTexDim) {
+        std::vector<uint8_t> cur(pixels, pixels + static_cast<size_t>(w) * static_cast<size_t>(h) * 4u);
+        int cw = w;
+        int ch = h;
+        while (cw > kMobileMaxTexDim || ch > kMobileMaxTexDim) {
+            const int nw = std::max(1, cw / 2);
+            const int nh = std::max(1, ch / 2);
+            std::vector<uint8_t> next(static_cast<size_t>(nw) * static_cast<size_t>(nh) * 4u);
+            for (int y = 0; y < nh; ++y) {
+                const int sy0 = std::min(y * 2, ch - 1);
+                const int sy1 = std::min(sy0 + 1, ch - 1);
+                for (int x = 0; x < nw; ++x) {
+                    const int sx0 = std::min(x * 2, cw - 1);
+                    const int sx1 = std::min(sx0 + 1, cw - 1);
+                    const size_t i00 = (static_cast<size_t>(sy0) * cw + sx0) * 4u;
+                    const size_t i10 = (static_cast<size_t>(sy0) * cw + sx1) * 4u;
+                    const size_t i01 = (static_cast<size_t>(sy1) * cw + sx0) * 4u;
+                    const size_t i11 = (static_cast<size_t>(sy1) * cw + sx1) * 4u;
+                    const size_t dst = (static_cast<size_t>(y) * nw + x) * 4u;
+                    for (size_t c = 0; c < 4u; ++c) {
+                        next[dst + c] = static_cast<uint8_t>(
+                            (static_cast<uint32_t>(cur[i00 + c]) + cur[i10 + c] + cur[i01 + c] + cur[i11 + c] + 2u) >> 2u);
+                    }
+                }
+            }
+            cur.swap(next);
+            cw = nw;
+            ch = nh;
+        }
+        return outTexture.CreateRGBA8(cw, ch, cur.data(), true);
+    }
+#endif
+    return outTexture.CreateRGBA8(w, h, pixels, true);
+}
+
+} // namespace
+
 bool LoadTextureFromFile(const std::string& path, renderer::Texture& outTexture) {
     int w = 0, h = 0, ch = 0;
     stbi_set_flip_vertically_on_load(0);
@@ -774,7 +911,7 @@ bool LoadTextureFromFile(const std::string& path, renderer::Texture& outTexture)
     if (!pixels) {
         return false;
     }
-    const bool ok = outTexture.CreateRGBA8(w, h, pixels, true);
+    const bool ok = UploadTextureRgbaWithMobileCap(w, h, pixels, outTexture);
     stbi_image_free(pixels);
     return ok;
 }
@@ -787,7 +924,7 @@ bool LoadTextureFromMemory(const uint8_t* bytes, size_t byteSize, renderer::Text
     if (!pixels) {
         return false;
     }
-    const bool ok = outTexture.CreateRGBA8(w, h, pixels, true);
+    const bool ok = UploadTextureRgbaWithMobileCap(w, h, pixels, outTexture);
     stbi_image_free(pixels);
     return ok;
 }

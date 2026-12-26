@@ -9,6 +9,7 @@
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
 #include <cstdint>
+#include <unordered_map>
 #include <vector>
 
 namespace fps::renderer {
@@ -47,12 +48,17 @@ public:
     // Uploads platform-appropriate compressed textures (ASTC on mobile, BC1/DXT1 on PC) if present in LevelData
     void ApplyPackedTextures(const LevelData& level);
 
-    // Uploads a newly CPU-baked lightmap directly to the GPU texture
+    // Uploads newly baked lightmap(s) directly to GPU textures (single page or multi-page atlas)
     bool UploadBakedLightmap(int width, int height, const uint8_t* rgbaPixels);
-    [[nodiscard]] const renderer::Texture& GetLightmapTexture() const { return m_lightmapTex; }
+    bool UploadBakedLightmapPages(const std::vector<LevelData::BakedLightmapPage>& pages);
+    void ClearBakedLightmaps();
+    [[nodiscard]] const renderer::Texture& GetLightmapTexture(int pageIndex = 0) const;
+    [[nodiscard]] int GetLightmapPageCount() const { return static_cast<int>(m_lightmapPages.size()); }
+    [[nodiscard]] const std::vector<renderer::Texture>& GetLightmapPages() const { return m_lightmapPages; }
 
     void FixedUpdate(float fixedDt);
     void NotifyTargetHit(uint32_t entityId, physics::HitboxZone zone);
+    void SetEntityCollidersEnabled(physics::PhysicsWorld& physics, uint32_t entityId, bool enabled);
 
     // Renders directly from LevelData (live-editable in Editor, or loaded from binary in Runtime)
     void SubmitDraws(renderer::ForwardRenderer& renderer,
@@ -71,6 +77,7 @@ private:
     renderer::Texture m_wallTex;
     renderer::Texture m_accentTex;
     renderer::Texture m_lightmapTex;
+    std::vector<renderer::Texture> m_lightmapPages;
     renderer::Texture m_whiteTex;
 
     renderer::Mesh m_unitBoxMesh;
@@ -78,6 +85,8 @@ private:
     renderer::Mesh m_impactMesh;
 
     std::vector<RuntimeTargetPart> m_targetParts;
+    std::unordered_map<uint32_t, std::vector<uint32_t>> m_entityStaticBodyIds;
+    float m_elapsedTime = 0.0f;
 };
 
 } // namespace fps::scene

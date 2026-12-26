@@ -4,6 +4,7 @@
 
 #include <SDL3/SDL_filesystem.h>
 #include <nlohmann/json.hpp>
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 
@@ -16,22 +17,38 @@ std::string ResolveTexPath(const std::string& path, const std::string& assetsRoo
     namespace fs = std::filesystem;
     std::error_code ec;
     if (fs::exists(path, ec)) return path;
+
+    // Normalize slashes and strip dev-machine prefixes like "build/.../Assets/..." or "E:/.../Assets/..."
+    std::string rel = path;
+    std::replace(rel.begin(), rel.end(), '\\', '/');
+    const size_t assetsPos = rel.find("/Assets/");
+    if (assetsPos != std::string::npos) {
+        rel = rel.substr(assetsPos + 1);
+        if (fs::exists(rel, ec)) return rel;
+    }
+
     if (!assetsRoot.empty()) {
         const fs::path assetsDir(assetsRoot);
         const fs::path projRoot = assetsDir.parent_path();
-        if (fs::exists(projRoot / path, ec)) return (projRoot / path).generic_string();
-        if (fs::exists(assetsDir / path, ec)) return (assetsDir / path).generic_string();
-        if (path.rfind("Assets/", 0) == 0 || path.rfind("Assets\\", 0) == 0) {
-            if (fs::exists(assetsDir / path.substr(7), ec)) return (assetsDir / path.substr(7)).generic_string();
+        if (fs::exists(projRoot / rel, ec)) return (projRoot / rel).generic_string();
+        if (fs::exists(assetsDir / rel, ec)) return (assetsDir / rel).generic_string();
+        if (rel.rfind("Assets/", 0) == 0) {
+            if (fs::exists(assetsDir / rel.substr(7), ec)) return (assetsDir / rel.substr(7)).generic_string();
+        }
+        // Fallback: look up by filename inside <assetsRoot>/Textures/ (handles external dev paths like E:/Work/Weapons3D/...)
+        const fs::path fileName = fs::path(rel).filename();
+        if (!fileName.empty()) {
+            const fs::path inTextures = assetsDir / "Textures" / fileName;
+            if (fs::exists(inTextures, ec)) return inTextures.generic_string();
         }
     }
     if (const char* base = SDL_GetBasePath()) {
-        const fs::path p1 = fs::path(base) / path;
+        const fs::path p1 = fs::path(base) / rel;
         if (fs::exists(p1, ec)) return p1.string();
-        const fs::path p2 = fs::path(base) / ".." / ".." / ".." / path;
+        const fs::path p2 = fs::path(base) / ".." / ".." / ".." / rel;
         if (fs::exists(p2, ec)) return p2.string();
     }
-    const fs::path up3 = fs::path("..") / ".." / ".." / path;
+    const fs::path up3 = fs::path("..") / ".." / ".." / rel;
     if (fs::exists(up3, ec)) return up3.string();
     return path;
 }
@@ -47,14 +64,20 @@ void GpuMaterial::ReloadTextures(const std::string& assetsRoot) {
     if (!asset.albedoPath.empty()) {
         hasAlbedo = assets::LoadTextureFromFile(ResolveTexPath(asset.albedoPath, assetsRoot), albedoTex);
     }
-    if (!asset.normalPath.empty()) {
-        hasNormal = assets::LoadTextureFromFile(ResolveTexPath(asset.normalPath, assetsRoot), normalTex);
-    }
-    if (!asset.ormPath.empty()) {
-        hasOrm = assets::LoadTextureFromFile(ResolveTexPath(asset.ormPath, assetsRoot), ormTex);
-    }
-    if (!asset.emissivePath.empty()) {
-        hasEmissive = assets::LoadTextureFromFile(ResolveTexPath(asset.emissivePath, assetsRoot), emissiveTex);
+    if (asset.shadingModel == ShadingModel::MobileDiffuse || asset.shadingModel == ShadingModel::Foliage) {
+        normalTex.Destroy();
+        ormTex.Destroy();
+        emissiveTex.Destroy();
+    } else {
+        if (!asset.normalPath.empty()) {
+            hasNormal = assets::LoadTextureFromFile(ResolveTexPath(asset.normalPath, assetsRoot), normalTex);
+        }
+        if (!asset.ormPath.empty()) {
+            hasOrm = assets::LoadTextureFromFile(ResolveTexPath(asset.ormPath, assetsRoot), ormTex);
+        }
+        if (!asset.emissivePath.empty()) {
+            hasEmissive = assets::LoadTextureFromFile(ResolveTexPath(asset.emissivePath, assetsRoot), emissiveTex);
+        }
     }
 }
 
@@ -102,6 +125,12 @@ bool LoadMaterialJson(const std::string& path, MaterialAsset& outAsset) {
     }
     m.alphaMode = static_cast<AlphaMode>(j.value("alpha_mode", 0));
     m.alphaCutoff = j.value("alpha_cutoff", m.alphaCutoff);
+    m.surfaceType = static_cast<uint8_t>(j.value("surface_type", 0));
+    m.shadingModel = static_cast<ShadingModel>(j.value("shading_model", 0));
+    m.foliageUnlit = j.value("foliage_unlit", false);
+    m.foliageUvGradient = j.value("foliage_uv_gradient", false);
+    m.foliageUvDarkness = j.value("foliage_uv_darkness", 0.45f);
+    m.foliageUvGradientInvert = j.value("foliage_uv_gradient_invert", false);
 
     outAsset = std::move(m);
     FPS_LOG_INFO("Loaded material '%s' from %s", outAsset.name.c_str(), path.c_str());
@@ -110,9 +139,19 @@ bool LoadMaterialJson(const std::string& path, MaterialAsset& outAsset) {
 
 bool SaveMaterialJson(const std::string& path, const MaterialAsset& asset) {
     namespace fs = std::filesystem;
-    const fs::path p(path);
-    if (p.has_parent_path()) {
-        fs::create_directories(p.parent_path());
+    try {
+        const fs::path p(path);
+        std::error_code ec;
+        if (p.has_parent_path()) {
+            fs::create_directories(p.parent_path(), ec);
+            if (ec) {
+                FPS_LOG_ERROR("Failed to create directory for material '%s': %s", path.c_str(), ec.message().c_str());
+                return false;
+            }
+        }
+    } catch (const std::exception& ex) {
+        FPS_LOG_ERROR("Exception preparing path for material '%s': %s", path.c_str(), ex.what());
+        return false;
     }
 
     nlohmann::json j = {
@@ -128,7 +167,13 @@ bool SaveMaterialJson(const std::string& path, const MaterialAsset& asset) {
         {"roughness", asset.roughness},
         {"uv_tiling", {asset.uvTiling.x, asset.uvTiling.y}},
         {"alpha_mode", static_cast<int>(asset.alphaMode)},
-        {"alpha_cutoff", asset.alphaCutoff}
+        {"alpha_cutoff", asset.alphaCutoff},
+        {"surface_type", static_cast<int>(asset.surfaceType)},
+        {"shading_model", static_cast<int>(asset.shadingModel)},
+        {"foliage_unlit", asset.foliageUnlit},
+        {"foliage_uv_gradient", asset.foliageUvGradient},
+        {"foliage_uv_darkness", asset.foliageUvDarkness},
+        {"foliage_uv_gradient_invert", asset.foliageUvGradientInvert}
     };
 
     std::ofstream os(path);

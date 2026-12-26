@@ -62,7 +62,13 @@ glm::vec3 Camera::GetUp() const {
 
 glm::mat4 Camera::GetViewMatrix() const {
     const glm::vec3 forward = GetForward();
-    return glm::lookAt(m_position, m_position + forward, glm::vec3{0.0f, 1.0f, 0.0f});
+    glm::vec3 up{0.0f, 1.0f, 0.0f};
+    if (std::abs(m_rollOffset) > 1e-5f) {
+        const glm::vec3 right = GetRight();
+        const glm::vec3 camUp = glm::normalize(glm::cross(right, forward));
+        up = camUp * std::cos(m_rollOffset) + right * std::sin(m_rollOffset);
+    }
+    return glm::lookAt(m_position, m_position + forward, up);
 }
 
 glm::mat4 Camera::GetProjectionMatrix() const {

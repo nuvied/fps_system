@@ -43,8 +43,50 @@ bool GrenadeSystem::ThrowGrenade(const glm::vec3& origin, const glm::vec3& forwa
     g->velocity = glm::normalize(forward + glm::vec3{0.0f, 0.24f, 0.0f}) * 15.5f;
     g->fuseTimer = 2.2f;
     g->spin = 0.0f;
+    g->isEnemy = false;
     FPS_LOG_INFO("Threw frag grenade (%d remaining)", m_grenadeCount);
     return true;
+}
+
+bool GrenadeSystem::ThrowEnemyGrenade(const glm::vec3& origin, const glm::vec3& velocity, float fuseSec) {
+    Grenade* g = m_pool.Acquire();
+    if (!g) {
+        return false;
+    }
+    g->position = origin;
+    g->velocity = velocity;
+    g->fuseTimer = std::max(0.8f, fuseSec);
+    g->spin = 0.0f;
+    g->isEnemy = true;
+    FPS_LOG_INFO("[AI] Enemy threw frag grenade!");
+    return true;
+}
+
+bool GrenadeSystem::FindNearestEnemyGrenade(const glm::vec3& playerPos, float warnRadius, glm::vec3& outPos) const {
+    float bestDistSq = warnRadius * warnRadius;
+    bool found = false;
+    m_pool.ForEachActiveConst([&](const Grenade& g) {
+        if (!g.isEnemy) return;
+        const glm::vec3 d = g.position - playerPos;
+        const float dSq = glm::dot(d, d);
+        if (dSq < bestDistSq) {
+            bestDistSq = dSq;
+            outPos = g.position;
+            found = true;
+        }
+    });
+    return found;
+}
+
+int GrenadeSystem::GetActiveGrenadePositions(glm::vec3* outPositions, int maxCount) const {
+    if (!outPositions || maxCount <= 0) return 0;
+    int count = 0;
+    m_pool.ForEachActiveConst([&](const Grenade& g) {
+        if (count < maxCount) {
+            outPositions[count++] = g.position;
+        }
+    });
+    return count;
 }
 
 int GrenadeSystem::FixedUpdate(const physics::PhysicsWorld& physics,
@@ -76,7 +118,7 @@ int GrenadeSystem::FixedUpdate(const physics::PhysicsWorld& physics,
 
         if (g.fuseTimer <= 0.0f) {
             if (outExplosions && expCount < maxExplosions) {
-                outExplosions[expCount++] = {g.position, 6.5f, 140.0f};
+                outExplosions[expCount++] = {g.position, 6.5f, g.isEnemy ? 65.0f : 140.0f, g.isEnemy};
             }
             return false; // release back to pool
         }
@@ -90,12 +132,13 @@ void GrenadeSystem::SubmitDraws(renderer::ForwardRenderer& renderer) const {
     m_pool.ForEachActiveConst([&](const Grenade& g) {
         glm::mat4 m = glm::translate(glm::mat4(1.0f), g.position);
         m = glm::rotate(m, g.spin, glm::vec3{1.0f, 0.7f, 0.2f});
-        const bool blink = (g.fuseTimer < 0.7f) && (static_cast<int>(g.fuseTimer * 16.0f) % 2 == 0);
+        const bool blink = (g.fuseTimer < 0.85f || g.isEnemy) && (static_cast<int>(g.fuseTimer * 16.0f) % 2 == 0);
+        const glm::vec4 baseCol = g.isEnemy ? glm::vec4{0.95f, 0.35f, 0.22f, 1.0f} : glm::vec4{0.85f, 0.95f, 0.80f, 1.0f};
         renderer.Submit({
             .mesh = &m_mesh,
             .texture = &m_tex,
             .model = m,
-            .tint = blink ? glm::vec4{1.0f, 0.25f, 0.15f, 1.0f} : glm::vec4{0.85f, 0.95f, 0.80f, 1.0f}
+            .tint = blink ? glm::vec4{1.0f, 0.18f, 0.10f, 1.0f} : baseCol
         });
     });
 }

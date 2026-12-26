@@ -1,6 +1,7 @@
 #include "Renderer/MaterialManager.h"
 
 #include <SDL3/SDL_filesystem.h>
+#include <algorithm>
 #include <filesystem>
 
 namespace fps::renderer {
@@ -20,22 +21,29 @@ std::string MaterialManager::ResolveMaterialPath(const std::string& path) const 
     namespace fs = std::filesystem;
     std::error_code ec;
     if (fs::exists(path, ec)) return path;
+    std::string rel = path;
+    std::replace(rel.begin(), rel.end(), '\\', '/');
+    const size_t assetsPos = rel.find("/Assets/");
+    if (assetsPos != std::string::npos) {
+        rel = rel.substr(assetsPos + 1);
+        if (fs::exists(rel, ec)) return rel;
+    }
     if (!m_assetsRoot.empty()) {
         const fs::path assetsDir(m_assetsRoot);
         const fs::path projRoot = assetsDir.parent_path();
-        if (fs::exists(projRoot / path, ec)) return (projRoot / path).generic_string();
-        if (fs::exists(assetsDir / path, ec)) return (assetsDir / path).generic_string();
-        if (path.rfind("Assets/", 0) == 0 || path.rfind("Assets\\", 0) == 0) {
-            if (fs::exists(assetsDir / path.substr(7), ec)) return (assetsDir / path.substr(7)).generic_string();
+        if (fs::exists(projRoot / rel, ec)) return (projRoot / rel).generic_string();
+        if (fs::exists(assetsDir / rel, ec)) return (assetsDir / rel).generic_string();
+        if (rel.rfind("Assets/", 0) == 0) {
+            if (fs::exists(assetsDir / rel.substr(7), ec)) return (assetsDir / rel.substr(7)).generic_string();
         }
     }
     if (const char* base = SDL_GetBasePath()) {
-        const fs::path p1 = fs::path(base) / path;
+        const fs::path p1 = fs::path(base) / rel;
         if (fs::exists(p1, ec)) return p1.string();
-        const fs::path p2 = fs::path(base) / ".." / ".." / ".." / path;
+        const fs::path p2 = fs::path(base) / ".." / ".." / ".." / rel;
         if (fs::exists(p2, ec)) return p2.string();
     }
-    const fs::path up3 = fs::path("..") / ".." / ".." / path;
+    const fs::path up3 = fs::path("..") / ".." / ".." / rel;
     if (fs::exists(up3, ec)) return up3.string();
     return path;
 }

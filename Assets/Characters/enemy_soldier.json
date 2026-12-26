@@ -1,0 +1,116 @@
+{
+  "animation_sources": [
+    "Assets/Models/animset/RifleAnimsetPro.fbx",
+    "Assets/Models/animset/RifleAnimsetPro_Additionals.fbx",
+    "Assets/Models/animset/RifleAnimsetPro_Sprint.fbx"
+  ],
+  "arm_rest_angle_deg": 0.0,
+  "clips": {
+    "cover_peek_left": "",
+    "cover_peek_right": "",
+    "cover_peek_up": "",
+    "crouch_idle": "Rifle_CrouchLoop",
+    "crouch_to_idle": "Rifle_Crouch2Idle",
+    "crouch_walk": "",
+    "death": "Rifle_Death_L",
+    "death_alt": "Rifle_Death_R",
+    "fire": "Rifle_ShootBurst",
+    "hit_react_center": "Rifle_Hit_C_1",
+    "hit_react_left": "Rifle_Hit_L_1",
+    "hit_react_right": "Rifle_Hit_R_2",
+    "idle": "Rifle_Idle",
+    "idle_relaxed": "Rifle_Idle_GunDown",
+    "idle_to_crouch": "Rifle_Idle2Crouch",
+    "melee": "Rifle_Melee_Hard",
+    "reload": "Rifle_Reload_2",
+    "run": "Rifle_RunFwdLoop",
+    "run_bwd": "Rifle_RunBwdLoop",
+    "run_left": "Rifle_StrafeRunLeftLoop",
+    "run_right": "Rifle_StrafeRunRightLoop",
+    "sprint": "Rifle_SprintLoop",
+    "throw_grenade": "Rifle_Grenade_Throw_Far",
+    "vault": "Rifle_Vault_1m",
+    "walk": "Rifle_WalkFwdLoop",
+    "walk_bwd": "Rifle_WalkBwdLoop",
+    "walk_left": "Rifle_StrafeLeftLoop",
+    "walk_right": "Rifle_StrafeRightLoop"
+  },
+  "combat": {
+    "burst_max": 5,
+    "burst_min": 3,
+    "burst_shot_interval": 0.12999999523162842,
+    "cover_health_threshold": 0.44999998807907104,
+    "cover_hide_max": 2.0999999046325684,
+    "cover_hide_min": 1.0,
+    "cover_peek_max": 2.0,
+    "cover_peek_min": 1.100000023841858,
+    "cover_speed": 4.400000095367432,
+    "damage_per_shot": 8.0,
+    "death_anim_duration": 2.5999999046325684,
+    "engage_speed": 3.200000047683716,
+    "fire_cooldown_max": 1.850000023841858,
+    "fire_cooldown_min": 1.149999976158142,
+    "hit_chance": 0.44999998807907104,
+    "mag_size": 24,
+    "max_health": 100.0,
+    "melee_damage": 45.0,
+    "melee_range": 1.850000023841858,
+    "patrol_speed": 2.4000000953674316,
+    "preferred_range_max": 20.0,
+    "preferred_range_min": 7.0,
+    "respawn_delay": 4.5,
+    "shot_spread": 0.05999999865889549,
+    "sight_range": 26.0,
+    "squad_alert_radius": 18.0,
+    "suppression_threshold": 0.550000011920929
+  },
+  "hand_rest_rot_deg": [
+    -26.5,
+    -13.199999809265137,
+    -3.9000000953674316
+  ],
+  "lock_root_xz": false,
+  "lower_arm_rest_rot_deg": [
+    0.0,
+    18.299999237060547,
+    17.200000762939453
+  ],
+  "material_path": "Assets/Materials/male_soldier.mat.json",
+  "model_path": "Assets/Models/male_soldier_v3.fbx",
+  "scale": 0.0949999988079071,
+  "skip_unskinned_submeshes": true,
+  "source_yaw_offset_deg": 0.0,
+  "upper_arm_rest_rot_deg": [
+    0.0,
+    29.200000762939453,
+    38.29999923706055
+  ],
+  "upper_body_mask_bone": "spine_01.x",
+  "weapon": {
+    "attach_bone": "hand.r",
+    "local_pos": [
+      0.12558984756469727,
+      0.22703465819358826,
+      -0.024422675371170044
+    ],
+    "local_rot_deg": [
+      -4.329108238220215,
+      -74.91841888427734,
+      -9.086935043334961
+    ],
+    "local_scale": [
+      0.1899999976158142,
+      0.1899999976158142,
+      0.1899999976158142
+    ],
+    "material_path": "Assets/Materials/ak47_updated/AK_47_main.mat.json",
+    "model_path": "Assets/Models/ak_47_GUN.fbx",
+    "muzzle_local_pos": [
+      -0.03435170650482178,
+      2.385617733001709,
+      1.002244472503662
+    ]
+  },
+  "y_offset": 0.0,
+  "yaw_offset_deg": 0.0
+}

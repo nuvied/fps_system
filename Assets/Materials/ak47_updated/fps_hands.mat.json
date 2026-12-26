@@ -1,0 +1,29 @@
+{
+  "albedo_path": "build/MinimalEditor/Release/Assets/Textures/new_glove_and_hand_LOW_UV_DefaultMaterial_AlbedoTransparency.png",
+  "alpha_cutoff": 0.5,
+  "alpha_mode": 0,
+  "base_color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "emissive_color": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emissive_path": "",
+  "id": "fps_hands",
+  "metallic": 0.0,
+  "name": "fps_hands",
+  "normal_path": "build/MinimalEditor/Release/Assets/Textures/new_glove_and_hand_LOW_UV_DefaultMaterial_Normal.png",
+  "orm_path": "",
+  "roughness": 0.6320000290870667,
+  "shading_model": 0,
+  "surface_type": 0,
+  "uv_tiling": [
+    1.0,
+    1.0
+  ]
+}

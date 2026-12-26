@@ -51,7 +51,11 @@ bool Texture::CreateRGBA8(int width, int height, const uint8_t* pixels, bool gen
 
     if (generateMipmaps) {
         glGenerateMipmap(GL_TEXTURE_2D);
+#if defined(FPS_USE_GLES3)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_NEAREST);
+#else
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+#endif
     } else {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     }

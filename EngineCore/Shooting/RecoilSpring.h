@@ -11,7 +11,7 @@ namespace fps::shooting {
 class RecoilSpring {
 public:
     void Reset();
-    void ApplyShotKick(const RecoilConfig& cfg);
+    void ApplyShotKick(const RecoilConfig& cfg, float adsAlpha = 0.0f);
     void FixedUpdate(float fixedDt, const RecoilConfig& cfg);
 
     // Returns current pitch/yaw offset in radians (x = yaw, y = pitch)

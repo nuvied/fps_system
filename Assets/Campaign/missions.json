@@ -1,0 +1,49 @@
+{
+  "missions": [
+    {
+      "disable_entity_ids": [],
+      "game_mode": {
+        "intermission_sec": 3.5,
+        "score_limit": 10,
+        "time_limit_sec": 300.0,
+        "total_waves": 5,
+        "type": "Campaign"
+      },
+      "id": "m_01",
+      "intro_cutscene_id": 1,
+      "level_end_id": 8125,
+      "linked_scene": "CityBlocks",
+      "mission_entity_ids": [],
+      "name": "Mission 1",
+      "on_start_action_list_id": 0,
+      "override_game_mode": false,
+      "par_time_sec": 120.0,
+      "player_spawn_id": 8124,
+      "required_stars": 0,
+      "subtitle": "you have to do anything to workout with something else"
+    },
+    {
+      "disable_entity_ids": [],
+      "game_mode": {
+        "intermission_sec": 3.5,
+        "score_limit": 10,
+        "time_limit_sec": 300.0,
+        "total_waves": 5,
+        "type": "Campaign"
+      },
+      "id": "m_02",
+      "intro_cutscene_id": 0,
+      "level_end_id": 8133,
+      "linked_scene": "CityBlocks",
+      "mission_entity_ids": [],
+      "name": "Mission 2",
+      "on_start_action_list_id": 0,
+      "override_game_mode": false,
+      "par_time_sec": 120.0,
+      "player_spawn_id": 8124,
+      "required_stars": 0,
+      "subtitle": "ala bala ye wo latram patram"
+    }
+  ],
+  "version": 1
+}

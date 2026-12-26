@@ -1,0 +1,29 @@
+{
+  "albedo_path": "",
+  "alpha_cutoff": 0.5,
+  "alpha_mode": 0,
+  "base_color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "emissive_color": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emissive_path": "",
+  "id": "Material_313",
+  "metallic": 0.0,
+  "name": "Material_313",
+  "normal_path": "",
+  "orm_path": "",
+  "roughness": 0.6499999761581421,
+  "shading_model": 0,
+  "surface_type": 0,
+  "uv_tiling": [
+    1.0,
+    1.0
+  ]
+}

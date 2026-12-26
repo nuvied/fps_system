@@ -179,7 +179,12 @@ WeaponStepOutput WeaponStateMachine::FixedUpdate(float fixedDt,
     const bool wantsFire = (cfg.fireMode == FireMode::Auto) ? input.fireHeld : input.firePressed;
     if (wantsFire && m_fireCooldown <= 0.0f) {
         if (active.ammoInMag <= 0) {
-            BeginReload(active, out);
+            if (active.reserveAmmo <= 0) {
+                out.dryFired = true;
+                m_fireCooldown = 0.25f;
+            } else {
+                BeginReload(active, out);
+            }
             return out;
         }
 
@@ -202,7 +207,7 @@ WeaponStepOutput WeaponStateMachine::FixedUpdate(float fixedDt,
             out.hits[out.hitCount++] = hit;
         }
 
-        m_recoil.ApplyShotKick(cfg.recoil);
+        m_recoil.ApplyShotKick(cfg.recoil, m_adsAlpha);
 
         // Auto-reload if magazine hit zero and trigger was just pulled again, or let player press R
         if (active.ammoInMag == 0) {

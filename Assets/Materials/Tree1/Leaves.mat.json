@@ -1,0 +1,33 @@
+{
+  "albedo_path": "Assets/Textures/Trees1s.png",
+  "alpha_cutoff": 0.4099999964237213,
+  "alpha_mode": 1,
+  "base_color": [
+    0.7401961088180542,
+    0.7401961088180542,
+    0.7401961088180542,
+    1.0
+  ],
+  "emissive_color": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emissive_path": "",
+  "foliage_unlit": false,
+  "foliage_uv_darkness": 0.47999998927116394,
+  "foliage_uv_gradient": true,
+  "foliage_uv_gradient_invert": false,
+  "id": "Leaves",
+  "metallic": 0.0,
+  "name": "Leaves",
+  "normal_path": "",
+  "orm_path": "",
+  "roughness": 0.6499999761581421,
+  "shading_model": 2,
+  "surface_type": 3,
+  "uv_tiling": [
+    1.0,
+    1.0
+  ]
+}

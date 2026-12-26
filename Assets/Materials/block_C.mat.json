@@ -1,0 +1,29 @@
+{
+  "albedo_path": "Assets/Textures/Env_texture/block_C_albedo.png",
+  "alpha_cutoff": 0.5,
+  "alpha_mode": 0,
+  "base_color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "emissive_color": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emissive_path": "",
+  "id": "block_C.mat",
+  "metallic": 0.0,
+  "name": "block_C.mat",
+  "normal_path": "",
+  "orm_path": "",
+  "roughness": 0.5260000228881836,
+  "shading_model": 1,
+  "surface_type": 0,
+  "uv_tiling": [
+    1.0,
+    1.0
+  ]
+}

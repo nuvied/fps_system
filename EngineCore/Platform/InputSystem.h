@@ -5,8 +5,6 @@
 #include <SDL3/SDL_events.h>
 #include <cstdint>
 
-struct SDL_Sensor;
-
 namespace fps::ui {
 struct UILayout;
 }
@@ -20,9 +18,6 @@ public:
     InputSystem();
     ~InputSystem();
 
-    void InitializeSensors();
-    void ShutdownSensors();
-
     void BeginFrame();
     void ProcessEvent(const SDL_Event& event, const Window& window);
     void EndFramePoll();
@@ -35,9 +30,8 @@ public:
 
     void SetMouseSensitivity(float sensitivity) { m_mouseSensitivity = sensitivity; }
     void SetTouchLookSensitivity(float sensitivity) { m_touchLookSensitivity = sensitivity; }
-    void SetGyroSensitivity(float sensitivity) { m_gyroSensitivity = sensitivity; }
-    void SetGyroEnabled(bool enabled) { m_touchHud.gyroEnabled = enabled; }
     void SetTouchHudVisible(bool visible) { m_touchHud.visible = visible; }
+    void SetTouchInteractAvailable(bool available) { m_touchHud.interactAvailable = available; }
     void SetProfilerVisible(bool visible) { m_profilerVisible = visible; }
     [[nodiscard]] bool IsProfilerVisible() const { return m_profilerVisible; }
     void SyncTouchButtonsFromLayout(const ui::UILayout& layout, int viewportW, int viewportH);
@@ -71,13 +65,8 @@ private:
 
     int m_nextTouchWeaponSlot = 0;
 
-    // Optional gyroscope sensor (mobile fine-aiming)
-    SDL_Sensor* m_gyroSensor = nullptr;
-    uint32_t m_gyroInstanceId = 0;
-
     float m_mouseSensitivity = 0.0022f;
     float m_touchLookSensitivity = 3.2f;
-    float m_gyroSensitivity = 0.0085f;
     bool m_profilerVisible = false;
 };
 

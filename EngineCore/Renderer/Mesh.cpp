@@ -86,6 +86,7 @@ void Mesh::Destroy() {
         m_vao = 0;
     }
     m_indexCount = 0;
+    m_instAttribsEnabled = false;
 }
 
 void Mesh::Draw() const {
@@ -93,29 +94,39 @@ void Mesh::Draw() const {
         return;
     }
     glBindVertexArray(m_vao);
+    if (m_instAttribsEnabled) {
+        for (uint32_t loc = 3u; loc <= 7u; ++loc) {
+            glVertexAttribDivisor(loc, 0);
+            glDisableVertexAttribArray(loc);
+        }
+        m_instAttribsEnabled = false;
+    }
     glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(m_indexCount), GL_UNSIGNED_INT, nullptr);
     glBindVertexArray(0);
 }
 
-void Mesh::DrawInstanced(uint32_t instanceVbo, uint32_t instanceCount, uint32_t strideBytes) const {
+void Mesh::DrawInstanced(uint32_t instanceVbo, uint32_t instanceCount, uint32_t strideBytes, size_t baseOffsetBytes) const {
     if (m_vao == 0 || m_indexCount == 0 || instanceCount == 0) {
         return;
     }
     glBindVertexArray(m_vao);
     glBindBuffer(GL_ARRAY_BUFFER, instanceVbo);
+    const uintptr_t base = static_cast<uintptr_t>(baseOffsetBytes);
 
     // locations 3..6 = mat4 model (4 x vec4), location 7 = vec4 tint
-    for (uint32_t col = 0; col < 4; ++col) {
-        const uint32_t loc = 3 + col;
-        glEnableVertexAttribArray(loc);
-        glVertexAttribPointer(loc, 4, GL_FLOAT, GL_FALSE, static_cast<GLsizei>(strideBytes),
-                              reinterpret_cast<void*>(static_cast<uintptr_t>(col * 16u)));
-        glVertexAttribDivisor(loc, 1);
+    if (!m_instAttribsEnabled) {
+        for (uint32_t loc = 3u; loc <= 7u; ++loc) {
+            glEnableVertexAttribArray(loc);
+            glVertexAttribDivisor(loc, 1);
+        }
+        m_instAttribsEnabled = true;
     }
-    glEnableVertexAttribArray(7);
+    for (uint32_t col = 0; col < 4; ++col) {
+        glVertexAttribPointer(3u + col, 4, GL_FLOAT, GL_FALSE, static_cast<GLsizei>(strideBytes),
+                              reinterpret_cast<void*>(base + static_cast<uintptr_t>(col * 16u)));
+    }
     glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, static_cast<GLsizei>(strideBytes),
-                          reinterpret_cast<void*>(static_cast<uintptr_t>(64u)));
-    glVertexAttribDivisor(7, 1);
+                          reinterpret_cast<void*>(base + static_cast<uintptr_t>(64u)));
 
     glDrawElementsInstanced(GL_TRIANGLES, static_cast<GLsizei>(m_indexCount), GL_UNSIGNED_INT, nullptr,
                             static_cast<GLsizei>(instanceCount));

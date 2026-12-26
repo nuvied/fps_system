@@ -1,0 +1,29 @@
+{
+  "albedo_path": "Assets/Textures/substance_map/male_soldier_diffuse.png",
+  "alpha_cutoff": 0.5,
+  "alpha_mode": 0,
+  "base_color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "emissive_color": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emissive_path": "",
+  "id": "male_soldier",
+  "metallic": 0.05000000074505806,
+  "name": "Male Soldier",
+  "normal_path": "Assets/Textures/substance_map/male_soldier_normal.png",
+  "orm_path": "",
+  "roughness": 0.4740000069141388,
+  "shading_model": 0,
+  "surface_type": 4,
+  "uv_tiling": [
+    1.0,
+    1.0
+  ]
+}

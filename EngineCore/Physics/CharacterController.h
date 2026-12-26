@@ -51,6 +51,7 @@ public:
     [[nodiscard]] bool IsCrouching() const;
     [[nodiscard]] bool IsSliding() const;
     [[nodiscard]] bool ConsumeFootstep();
+    void ApplyImpulse(const glm::vec3& impulse);
 
 private:
     struct Impl;

@@ -52,10 +52,26 @@ UIRect ComputeElementRect(const UIElement& elem, float screenW, float screenH, c
         out.w = std::max(4.0f, (aMaxX - aMinX) - elem.size.x * scale);
         out.h = std::max(4.0f, (aMaxY - aMinY) - elem.size.y * scale);
     } else {
-        out.w = elem.size.x * scale;
-        out.h = elem.size.y * scale;
-        out.x = aMinX + elem.anchoredPos.x * scale - elem.pivot.x * out.w;
-        out.y = aMinY + elem.anchoredPos.y * scale - elem.pivot.y * out.h;
+        float touchBoost = 1.0f;
+        float posBoost = 1.0f;
+#if defined(__ANDROID__)
+        if (elem.mobileOnly) {
+            touchBoost = 1.60f;
+            posBoost = 1.55f;
+        }
+#endif
+        out.w = elem.size.x * scale * touchBoost;
+        out.h = elem.size.y * scale * touchBoost;
+        out.x = aMinX + elem.anchoredPos.x * scale * posBoost - elem.pivot.x * out.w;
+        out.y = aMinY + elem.anchoredPos.y * scale * posBoost - elem.pivot.y * out.h;
+#if defined(__ANDROID__)
+        if (elem.mobileOnly) {
+            const float padX = std::max(14.0f * scale, screenW * 0.025f);
+            const float padY = 12.0f * scale;
+            out.x = std::clamp(out.x, padX, std::max(padX, screenW - out.w - padX));
+            out.y = std::clamp(out.y, padY, std::max(padY, screenH - out.h - padY));
+        }
+#endif
     }
     return out;
 }
@@ -267,8 +283,119 @@ UILayout CreateDefaultHudLayout() {
         {0.0f, -22.0f}, {120.0f, 52.0f}, {0.65f, 0.72f, 0.82f, 0.28f}, {1, 1, 1, 0.92f}, "SWAP", 1.6f, true);
     add("BtnAutoFire", UIElementType::Button, UIBinding::TouchAutoFire, UIAnchorPreset::TopRight,
         {-24.0f, 20.0f}, {108.0f, 44.0f}, {0.35f, 0.42f, 0.50f, 0.35f}, {1, 1, 1, 0.92f}, "AUTO", 1.6f, true);
+    add("BtnInteract", UIElementType::Button, UIBinding::TouchInteract, UIAnchorPreset::BottomCenter,
+        {0.0f, -180.0f}, {220.0f, 54.0f}, {0.10f, 0.44f, 0.62f, 0.86f}, {0.96f, 0.99f, 1.0f, 1.0f}, "INTERACT", 1.8f, true);
+
+    // Editable Tactical HUD Widgets (previously hardcoded in UIRenderer)
+    add("ShieldBar", UIElementType::ProgressBar, UIBinding::HudShieldBar, UIAnchorPreset::BottomLeft,
+        {18.0f, -112.0f}, {248.0f, 38.0f}, {0.04f, 0.08f, 0.13f, 0.80f}, {0.26f, 0.84f, 1.0f, 0.96f}, "SHIELD", 1.25f, false);
+    add("GrenadeBadge", UIElementType::Panel, UIBinding::HudGrenadeBadge, UIAnchorPreset::BottomRight,
+        {-22.0f, -108.0f}, {128.0f, 26.0f}, {0.04f, 0.08f, 0.13f, 0.80f}, {0.96f, 0.76f, 0.26f, 0.95f}, "FRAG x3 [G]", 1.35f, false);
+    add("CompassBar", UIElementType::Panel, UIBinding::HudCompass, UIAnchorPreset::TopCenter,
+        {0.0f, 10.0f}, {360.0f, 22.0f}, {0.04f, 0.06f, 0.09f, 0.58f}, {0.92f, 0.96f, 1.0f, 0.92f}, "N  NE  E", 1.45f, false);
+    add("CurrentObjective", UIElementType::Panel, UIBinding::HudMissionObjective, UIAnchorPreset::TopCenter,
+        {0.0f, 38.0f}, {280.0f, 46.0f}, {0.04f, 0.08f, 0.13f, 0.76f}, {0.34f, 0.86f, 0.98f, 0.96f}, "CURRENT OBJECTIVE", 1.5f, false);
+    add("TacticalRadar", UIElementType::Panel, UIBinding::HudRadar, UIAnchorPreset::TopLeft,
+        {18.0f, 54.0f}, {120.0f, 120.0f}, {0.03f, 0.07f, 0.11f, 0.82f}, {0.26f, 0.78f, 0.96f, 0.95f}, "RADAR", 1.2f, false);
+    add("InteractPrompt", UIElementType::Panel, UIBinding::HudInteractPrompt, UIAnchorPreset::Center,
+        {0.0f, 100.0f}, {260.0f, 42.0f}, {0.05f, 0.08f, 0.12f, 0.84f}, {0.28f, 0.84f, 1.0f, 0.95f}, "[E] INTERACT", 1.9f, false);
+    add("GameModeBanner", UIElementType::Panel, UIBinding::HudGameModeBanner, UIAnchorPreset::TopCenter,
+        {0.0f, 92.0f}, {260.0f, 26.0f}, {0.06f, 0.08f, 0.12f, 0.78f}, {0.26f, 0.74f, 0.98f, 0.92f}, "CAMPAIGN", 1.8f, false);
+    add("AlertBanner", UIElementType::Panel, UIBinding::HudAlertBanner, UIAnchorPreset::TopCenter,
+        {0.0f, 126.0f}, {320.0f, 34.0f}, {0.22f, 0.04f, 0.04f, 0.90f}, {1.0f, 0.28f, 0.22f, 1.0f}, "ALERT", 2.2f, false);
+    add("RadioComms", UIElementType::Panel, UIBinding::HudRadioComms, UIAnchorPreset::BottomCenter,
+        {0.0f, -120.0f}, {380.0f, 62.0f}, {0.04f, 0.08f, 0.11f, 0.84f}, {0.20f, 0.88f, 0.72f, 0.96f}, "[RADIO // OVERWATCH]", 1.8f, false);
+    add("KillFeed", UIElementType::Panel, UIBinding::HudKillFeed, UIAnchorPreset::TopRight,
+        {-16.0f, 72.0f}, {240.0f, 108.0f}, {0.06f, 0.07f, 0.10f, 0.74f}, {0.94f, 0.96f, 0.98f, 0.95f}, "KILL FEED", 1.8f, false);
 
     return layout;
+}
+
+const UIElement* FindElementByBinding(const UILayout& layout, UIBinding binding) {
+    if (binding == UIBinding::None) return nullptr;
+    for (const auto& e : layout.elements) {
+        if (e.binding == binding) return &e;
+    }
+    return nullptr;
+}
+
+int EnsureDefaultHudWidgets(UILayout& layout) {
+    const UILayout defaults = CreateDefaultHudLayout();
+    int added = 0;
+    for (const auto& defElem : defaults.elements) {
+        if (defElem.binding == UIBinding::None) continue;
+        if (!FindElementByBinding(layout, defElem.binding)) {
+            UIElement copy = defElem;
+            copy.id = layout.AllocateElementId();
+            layout.elements.push_back(std::move(copy));
+            ++added;
+        }
+    }
+    return added;
+}
+
+UILayout CreateDefaultMainMenuLayout() {
+    UILayout layout;
+    layout.name = "Main Menu";
+    uint32_t id = 1;
+
+    auto add = [&](const char* name, UIElementType type, UIBinding binding, UIAnchorPreset preset,
+                   glm::vec2 pos, glm::vec2 size, glm::vec4 bg, glm::vec4 fg, const char* text,
+                   float fontScale) {
+        UIElement e;
+        e.id = id++;
+        e.name = name;
+        e.type = type;
+        e.binding = binding;
+        e.ApplyAnchorPreset(preset);
+        e.anchoredPos = pos;
+        e.size = size;
+        e.bgColor = bg;
+        e.fgColor = fg;
+        e.text = text;
+        e.fontScale = fontScale;
+        e.mobileOnly = false;
+        layout.elements.push_back(std::move(e));
+    };
+
+    // Full-screen backdrop
+    add("Backdrop", UIElementType::Panel, UIBinding::None, UIAnchorPreset::StretchAll,
+        {0.0f, 0.0f}, {0.0f, 0.0f}, {0.04f, 0.06f, 0.10f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, "", 2.0f);
+
+    // Centered menu card
+    add("MenuCard", UIElementType::Panel, UIBinding::None, UIAnchorPreset::Center,
+        {0.0f, 0.0f}, {520.0f, 340.0f}, {0.08f, 0.11f, 0.17f, 0.94f}, {1.0f, 1.0f, 1.0f, 1.0f}, "", 2.0f);
+
+    // Top accent bar
+    add("AccentBar", UIElementType::Panel, UIBinding::None, UIAnchorPreset::Center,
+        {0.0f, -168.0f}, {520.0f, 5.0f}, {0.26f, 0.84f, 0.56f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, "", 2.0f);
+
+    // Title & Subtitle
+    add("TitleText", UIElementType::Text, UIBinding::None, UIAnchorPreset::Center,
+        {0.0f, -106.0f}, {440.0f, 54.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, {0.96f, 0.98f, 1.0f, 1.0f}, "FPS ENGINE", 3.6f);
+    add("SubtitleText", UIElementType::Text, UIBinding::None, UIAnchorPreset::Center,
+        {0.0f, -54.0f}, {420.0f, 28.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, {0.68f, 0.78f, 0.90f, 0.95f}, "CITY BLOCKS SKIRMISH", 1.8f);
+
+    // Play & Quit buttons
+    add("BtnPlay", UIElementType::Button, UIBinding::MenuPlay, UIAnchorPreset::Center,
+        {0.0f, 26.0f}, {260.0f, 56.0f}, {0.20f, 0.74f, 0.46f, 0.95f}, {1.0f, 1.0f, 1.0f, 1.0f}, "PLAY", 2.4f);
+    add("BtnQuit", UIElementType::Button, UIBinding::MenuQuit, UIAnchorPreset::Center,
+        {0.0f, 102.0f}, {260.0f, 48.0f}, {0.22f, 0.25f, 0.34f, 0.90f}, {0.90f, 0.93f, 0.98f, 1.0f}, "QUIT", 2.0f);
+
+    return layout;
+}
+
+UIBinding HitTestLayout(const UILayout& layout, float clickX, float clickY, float screenW, float screenH) {
+    if (screenW <= 0.0f || screenH <= 0.0f) return UIBinding::None;
+    for (int i = static_cast<int>(layout.elements.size()) - 1; i >= 0; --i) {
+        const UIElement& e = layout.elements[static_cast<size_t>(i)];
+        if (!e.visible || e.binding == UIBinding::None) continue;
+        const UIRect r = ComputeElementRect(e, screenW, screenH, layout.safeArea);
+        if (clickX >= r.x && clickX <= r.x + r.w && clickY >= r.y && clickY <= r.y + r.h) {
+            return e.binding;
+        }
+    }
+    return UIBinding::None;
 }
 
 bool SaveUILayoutJson(const std::string& path, const UILayout& layout) {

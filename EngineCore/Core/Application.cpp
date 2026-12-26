@@ -13,7 +13,7 @@ Application::Application(ApplicationConfig config)
 Application::~Application() = default;
 
 int Application::Run() {
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD | SDL_INIT_SENSOR)) {
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD)) {
         FPS_LOG_ERROR("SDL_Init failed: %s", SDL_GetError());
         return 1;
     }
@@ -32,7 +32,6 @@ int Application::Run() {
     }
 
     m_window.SetRelativeMouseMode(true);
-    m_input.InitializeSensors();
 
     if (!OnInit()) {
         FPS_LOG_ERROR("Application OnInit failed");
@@ -99,7 +98,6 @@ int Application::Run() {
     }
 
     OnShutdown();
-    m_input.ShutdownSensors();
     m_window.Destroy();
     SDL_Quit();
     return 0;

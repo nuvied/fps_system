@@ -18,6 +18,7 @@ PFNGLBUFFERSUBDATAPROC BufferSubData = nullptr;
 PFNGLDELETEBUFFERSPROC DeleteBuffers = nullptr;
 
 PFNGLENABLEVERTEXATTRIBARRAYPROC EnableVertexAttribArray = nullptr;
+PFNGLDISABLEVERTEXATTRIBARRAYPROC DisableVertexAttribArray = nullptr;
 PFNGLVERTEXATTRIBPOINTERPROC VertexAttribPointer = nullptr;
 PFNGLVERTEXATTRIBIPOINTERPROC VertexAttribIPointer = nullptr;
 PFNGLVERTEXATTRIBDIVISORPROC VertexAttribDivisor = nullptr;
@@ -41,6 +42,9 @@ PFNGLDELETEPROGRAMPROC DeleteProgram = nullptr;
 PFNGLUSEPROGRAMPROC UseProgram = nullptr;
 
 PFNGLGETUNIFORMLOCATIONPROC GetUniformLocation = nullptr;
+PFNGLGETUNIFORMBLOCKINDEXPROC GetUniformBlockIndex = nullptr;
+PFNGLUNIFORMBLOCKBINDINGPROC UniformBlockBinding = nullptr;
+PFNGLBINDBUFFERBASEPROC BindBufferBase = nullptr;
 PFNGLUNIFORM1IPROC Uniform1i = nullptr;
 PFNGLUNIFORM1FPROC Uniform1f = nullptr;
 PFNGLUNIFORM3FVPROC Uniform3fv = nullptr;
@@ -60,6 +64,7 @@ PFNGLDELETERENDERBUFFERSPROC DeleteRenderbuffers = nullptr;
 PFNGLRENDERBUFFERSTORAGEPROC RenderbufferStorage = nullptr;
 PFNGLFRAMEBUFFERRENDERBUFFERPROC FramebufferRenderbuffer = nullptr;
 PFNGLCHECKFRAMEBUFFERSTATUSPROC CheckFramebufferStatus = nullptr;
+PFNGLBLITFRAMEBUFFERPROC BlitFramebuffer = nullptr;
 } // namespace gl
 
 namespace {
@@ -89,6 +94,7 @@ bool LoadGLFunctions() {
     ok &= LoadProc(gl::DeleteBuffers, "glDeleteBuffers");
 
     ok &= LoadProc(gl::EnableVertexAttribArray, "glEnableVertexAttribArray");
+    ok &= LoadProc(gl::DisableVertexAttribArray, "glDisableVertexAttribArray");
     ok &= LoadProc(gl::VertexAttribPointer, "glVertexAttribPointer");
     ok &= LoadProc(gl::VertexAttribIPointer, "glVertexAttribIPointer");
     ok &= LoadProc(gl::VertexAttribDivisor, "glVertexAttribDivisor");
@@ -112,6 +118,9 @@ bool LoadGLFunctions() {
     ok &= LoadProc(gl::UseProgram, "glUseProgram");
 
     ok &= LoadProc(gl::GetUniformLocation, "glGetUniformLocation");
+    ok &= LoadProc(gl::GetUniformBlockIndex, "glGetUniformBlockIndex");
+    ok &= LoadProc(gl::UniformBlockBinding, "glUniformBlockBinding");
+    ok &= LoadProc(gl::BindBufferBase, "glBindBufferBase");
     ok &= LoadProc(gl::Uniform1i, "glUniform1i");
     ok &= LoadProc(gl::Uniform1f, "glUniform1f");
     ok &= LoadProc(gl::Uniform3fv, "glUniform3fv");
@@ -131,6 +140,7 @@ bool LoadGLFunctions() {
     ok &= LoadProc(gl::RenderbufferStorage, "glRenderbufferStorage");
     ok &= LoadProc(gl::FramebufferRenderbuffer, "glFramebufferRenderbuffer");
     ok &= LoadProc(gl::CheckFramebufferStatus, "glCheckFramebufferStatus");
+    ok &= LoadProc(gl::BlitFramebuffer, "glBlitFramebuffer");
 
     if (!ok) {
         return false;

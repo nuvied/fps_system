@@ -23,9 +23,12 @@ bool Window::Create(const char* title, int width, int height, bool vsync) {
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
     SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
 
-    SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_HIGH_PIXEL_DENSITY;
 #if defined(FPS_PLATFORM_ANDROID) || defined(FPS_PLATFORM_IOS)
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     flags |= SDL_WINDOW_FULLSCREEN;
+#else
+    flags |= SDL_WINDOW_RESIZABLE;
 #endif
 
     m_window = SDL_CreateWindow(title, width, height, flags);

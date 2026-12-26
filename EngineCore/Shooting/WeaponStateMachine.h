@@ -41,6 +41,7 @@ struct WeaponInstance {
 struct WeaponStepOutput {
     static constexpr int kMaxHitsPerStep = 8;
     bool firedShot = false;
+    bool dryFired = false;
     bool switchedWeapon = false;
     bool startedReload = false;
     bool finishedReload = false;

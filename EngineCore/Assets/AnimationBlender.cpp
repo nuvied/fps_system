@@ -112,6 +112,65 @@ void SampleClipPose(const Skeleton& skeleton, int clipIndex, float time, Skeleto
     }
 }
 
+void EvaluateDirectionalLocomotion(const Skeleton& skeleton,
+                                   const DirectionalClips& clips,
+                                   float moveForward,
+                                   float moveRight,
+                                   float normalizedTime,
+                                   SkeletonPose& outPose) {
+    const int numClips = static_cast<int>(skeleton.clips.size());
+    auto validClip = [&](int idx) -> int {
+        return (idx >= 0 && idx < numClips) ? idx : -1;
+    };
+
+    const int fallback = (validClip(clips.fwd) >= 0) ? clips.fwd
+                       : (validClip(clips.bwd) >= 0) ? clips.bwd
+                       : (validClip(clips.left) >= 0) ? clips.left
+                       : validClip(clips.right);
+    if (fallback < 0) {
+        outPose.SetBindPose(skeleton);
+        return;
+    }
+
+    auto sampleNorm = [&](int clipIdx, SkeletonPose& dst) {
+        const int idx = (validClip(clipIdx) >= 0) ? clipIdx : fallback;
+        const float dur = skeleton.clips[idx].duration;
+        float nt = normalizedTime - std::floor(normalizedTime);
+        if (nt < 0.0f) nt += 1.0f;
+        const float t = (dur > 0.0001f) ? (nt * dur) : 0.0f;
+        SampleClipPose(skeleton, idx, t, dst);
+    };
+
+    const float af = std::fabs(moveForward);
+    const float ar = std::fabs(moveRight);
+    const float sum = af + ar;
+    if (sum < 0.001f) {
+        sampleNorm(clips.fwd, outPose);
+        return;
+    }
+
+    const int longClip = (moveForward >= 0.0f) ? validClip(clips.fwd) : validClip(clips.bwd);
+    const int latClip  = (moveRight >= 0.0f)   ? validClip(clips.right) : validClip(clips.left);
+    const int effLong  = (longClip >= 0) ? longClip : fallback;
+    const int effLat   = (latClip >= 0)  ? latClip  : fallback;
+
+    const float latWeight = std::clamp(ar / sum, 0.0f, 1.0f);
+    if (latWeight <= 0.02f || effLong == effLat) {
+        sampleNorm(effLong, outPose);
+        return;
+    }
+    if (latWeight >= 0.98f) {
+        sampleNorm(effLat, outPose);
+        return;
+    }
+
+    SkeletonPose longPose;
+    SkeletonPose latPose;
+    sampleNorm(effLong, longPose);
+    sampleNorm(effLat, latPose);
+    BlendPoses(longPose, latPose, latWeight, outPose);
+}
+
 void BlendPoses(const SkeletonPose& a, const SkeletonPose& b, float weight, SkeletonPose& outPose) {
     const float w = std::clamp(weight, 0.0f, 1.0f);
     outPose.boneCount = std::min(a.boneCount, b.boneCount);
@@ -143,6 +202,42 @@ void BlendPosesMasked(const SkeletonPose& base,
     }
 }
 
+void ApplyProceduralAimOffset(SkeletonPose& ioPose,
+                              int spineBoneIdx,
+                              int chestBoneIdx,
+                              int headBoneIdx,
+                              float aimPitchRad,
+                              float aimYawRad,
+                              float weight) {
+    const float w = std::clamp(weight, 0.0f, 1.0f);
+    if (w <= 0.001f) return;
+
+    const float pitch = std::clamp(aimPitchRad, -0.65f, 0.65f) * w;
+    const float yaw   = std::clamp(aimYawRad,   -0.85f, 0.85f) * w;
+    if (std::fabs(pitch) < 0.0005f && std::fabs(yaw) < 0.0005f) return;
+
+    struct Slot { int idx; float frac; };
+    Slot slots[3] = {
+        {spineBoneIdx, 0.35f},
+        {chestBoneIdx, 0.45f},
+        {headBoneIdx,  0.20f}
+    };
+
+    float activeSum = 0.0f;
+    for (const Slot& s : slots) {
+        if (s.idx >= 0 && s.idx < ioPose.boneCount) activeSum += s.frac;
+    }
+    if (activeSum <= 0.0001f) return;
+
+    for (const Slot& s : slots) {
+        if (s.idx < 0 || s.idx >= ioPose.boneCount) continue;
+        const float f = s.frac / activeSum;
+        const glm::quat qYaw   = glm::angleAxis(yaw * f,   glm::vec3{0.0f, 1.0f, 0.0f});
+        const glm::quat qPitch = glm::angleAxis(pitch * f, glm::vec3{1.0f, 0.0f, 0.0f});
+        ioPose.local[s.idx].rotation = glm::normalize(qYaw * qPitch * ioPose.local[s.idx].rotation);
+    }
+}
+
 void BuildSubtreeMask(const Skeleton& skeleton, int rootBoneIndex, std::array<float, kMaxBones>& outMask) {
     outMask.fill(0.0f);
     const int count = std::min(static_cast<int>(skeleton.bones.size()), kMaxBones);
@@ -167,7 +262,8 @@ void BuildSubtreeMask(const Skeleton& skeleton, int rootBoneIndex, std::array<fl
 
 void ComputeSkinningMatrices(const Skeleton& skeleton,
                              const SkeletonPose& pose,
-                             std::array<glm::mat4, kMaxBones>& outFinal) {
+                             std::array<glm::mat4, kMaxBones>& outFinal,
+                             std::array<glm::mat4, kMaxBones>* outGlobalMats) {
     std::array<glm::mat4, kMaxBones> localMats{};
     std::array<glm::mat4, kMaxBones> globalMats{};
     std::array<uint8_t, kMaxBones> resolved{};
@@ -194,7 +290,11 @@ void ComputeSkinningMatrices(const Skeleton& skeleton,
     };
 
     for (int i = 0; i < count; ++i) {
-        outFinal[i] = resolveBone(resolveBone, i, 0) * skeleton.bones[i].inverseBindMatrix;
+        const glm::mat4& g = resolveBone(resolveBone, i, 0);
+        outFinal[i] = g * skeleton.bones[i].inverseBindMatrix;
+        if (outGlobalMats) {
+            (*outGlobalMats)[i] = g;
+        }
     }
 }
 

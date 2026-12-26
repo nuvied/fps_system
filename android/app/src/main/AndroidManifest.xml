@@ -6,7 +6,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="FPS Engine Runtime"
+        android:label="Black Commando: Iron Ops"
         android:hardwareAccelerated="true"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
 

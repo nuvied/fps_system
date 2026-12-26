@@ -35,6 +35,7 @@ HitReport BallisticsSystem::ResolveHit(const physics::RaycastHit& rayHit, const 
     report.hitTarget = rayHit.isHitbox;
     report.entityId = rayHit.entityId;
     report.zone = rayHit.zone;
+    report.surfaceType = rayHit.surfaceType;
     report.distance = totalDistance;
     report.point = rayHit.point;
     report.normal = rayHit.normal;

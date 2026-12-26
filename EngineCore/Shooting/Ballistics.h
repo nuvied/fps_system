@@ -16,6 +16,7 @@ struct HitReport {
     bool hitTarget = false;
     uint32_t entityId = 0;
     physics::HitboxZone zone = physics::HitboxZone::None;
+    physics::SurfaceType surfaceType = physics::SurfaceType::Generic;
     float finalDamage = 0.0f;
     float distance = 0.0f;
     glm::vec3 point{0.0f};

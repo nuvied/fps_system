@@ -32,6 +32,11 @@ target_link_libraries(MinimalEditor
         ImGuiEditorLib
 )
 
+if(WIN32)
+    target_sources(MinimalEditor PRIVATE res/app.rc)
+    target_link_libraries(MinimalEditor PRIVATE dbghelp)
+endif()
+
 add_custom_command(TARGET MinimalEditor POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${CMAKE_SOURCE_DIR}/Assets

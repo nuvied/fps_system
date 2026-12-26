@@ -16,6 +16,21 @@ enum class AlphaMode : uint8_t {
     Blend  = 2
 };
 
+enum class ShadingModel : uint8_t {
+    PbrLit = 0,        // Full PBR-Lite (Normal, ORM, GGX Specular, Cubemap IBL) - ideal for Viewmodels & Hero Props
+    MobileDiffuse = 1, // Lightweight Diffuse + Lightmap only (No Normal/Spec/IBL, Early-Z friendly) - ideal for Static World
+    Foliage = 2        // Tree Leaves / Vegetation (Cutout, Double-Sided, Wind Sway, Subsurface Translucency)
+};
+
+inline const char* GetShadingModelName(ShadingModel mode) {
+    switch (mode) {
+        case ShadingModel::PbrLit:        return "PBR-Lite (Normal + Spec + IBL)";
+        case ShadingModel::MobileDiffuse: return "Mobile Diffuse (Lightmap Only)";
+        case ShadingModel::Foliage:       return "Foliage / Tree Leaves (Cutout + Sway)";
+    }
+    return "PBR-Lite";
+}
+
 inline const char* GetAlphaModeName(AlphaMode mode) {
     switch (mode) {
         case AlphaMode::Opaque: return "Opaque";
@@ -41,6 +56,12 @@ struct MaterialAsset {
     glm::vec2 uvTiling{1.0f, 1.0f};
     AlphaMode alphaMode = AlphaMode::Opaque;
     float alphaCutoff = 0.5f;
+    uint8_t surfaceType = 0; // Mirrors physics::SurfaceType (0=Generic, 1=Concrete, 2=Metal, 3=Wood, 4=Flesh)
+    ShadingModel shadingModel = ShadingModel::PbrLit;
+    bool foliageUnlit = false; // When shadingModel == Foliage, skip lighting & shadows (keep cutout + wind sway)
+    bool foliageUvGradient = false;       // Darken bottom of leaf cards based on V coordinate
+    float foliageUvDarkness = 0.45f;      // 0 = none, 1 = full darkening at bottom
+    bool foliageUvGradientInvert = false; // Flip gradient direction if V=0 is bottom instead of top
 };
 
 struct GpuMaterial {

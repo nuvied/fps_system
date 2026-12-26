@@ -1,0 +1,125 @@
+{
+  "ammo": {
+    "empty_reload_sec": 2.0,
+    "mag_size": 30,
+    "tactical_reload_sec": 2.0
+  },
+  "audio": {
+    "dry_fire_sound": "",
+    "equip_sound": "",
+    "fire_sound": "Sounds/Ak47-T.wav",
+    "reload_end_sound": "Sounds/ak47_charge.ogg",
+    "reload_mid_sound": "Sounds/ak47_clipIn.ogg",
+    "reload_start_sound": "Sounds/ak47_clipout.ogg"
+  },
+  "ballistics": {
+    "damage": 34.0,
+    "falloff_min_multiplier": 0.6499999761581421,
+    "falloff_start": 45.0,
+    "headshot_multiplier": 2.0999999046325684,
+    "max_range": 160.0,
+    "rpm": 600.0,
+    "type": "hitscan"
+  },
+  "fire_mode": "auto",
+  "handling": {
+    "ads_fov": 64.85199737548828,
+    "ads_time_sec": 0.23999999463558197,
+    "move_speed_multiplier": 0.8999999761581421,
+    "viewmodel_offset": [
+      0.11999999731779099,
+      -0.30000001192092896,
+      0.14499999582767487
+    ]
+  },
+  "id": "ak47",
+  "name": "AK-47",
+  "recoil": {
+    "ads_spread_deg": 0.30000001192092896,
+    "bloom_per_shot": 0.41999998688697815,
+    "hip_spread_deg": 2.799999952316284,
+    "pitch_kick": 1.7999999523162842,
+    "recovery_speed": 10.5,
+    "yaw_kick_range": [
+      -0.6000000238418579,
+      0.6000000238418579
+    ]
+  },
+  "viewmodel": {
+    "ads_offset": [
+      -0.003000000026077032,
+      -0.23499999940395355,
+      0.47999998927116394
+    ],
+    "anim_speed": 1.0,
+    "bullet_spawn_offset": [
+      0.0,
+      0.2039058953523636,
+      -0.9862260222434998
+    ],
+    "child_sockets": [],
+    "equip_clip": 0,
+    "equip_range": [
+      0.0,
+      0.0
+    ],
+    "fire_clip": -1,
+    "fire_range": [
+      0.0,
+      0.0
+    ],
+    "hands_material_path": "",
+    "hands_material_slot_overrides": [],
+    "hands_model_path": "",
+    "hands_offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "hands_rotation_deg": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "hands_scale": 1.0,
+    "hands_texture_dir": "",
+    "idle_clip": 2,
+    "idle_range": [
+      0.0,
+      0.0
+    ],
+    "material_path": "Assets/Materials/ak47_updated/AK_47_main.mat.json",
+    "material_slot_overrides": [
+      "Assets/Materials/ak47_updated/AK_47_main.mat.json",
+      "Assets/Materials/ak47_updated/fps_hands.mat.json"
+    ],
+    "model_path": "Assets/Models/ak47_updated.fbx",
+    "reload_clip": 3,
+    "reload_range": [
+      0.0,
+      0.0
+    ],
+    "rotation_deg": [
+      0.0,
+      180.0,
+      0.0
+    ],
+    "scale": 0.23000000417232513,
+    "scope_aim_offset": [
+      0.0,
+      0.05999999865889549,
+      -0.07999999821186066
+    ],
+    "shell_eject_dir": [
+      0.8687444925308228,
+      0.47780948877334595,
+      0.13031168282032013
+    ],
+    "shell_eject_offset": [
+      -0.007199873216450214,
+      0.19860784709453583,
+      -0.5397354364395142
+    ],
+    "texture_dir": "Assets/Textures"
+  }
+}

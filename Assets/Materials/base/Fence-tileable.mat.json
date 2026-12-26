@@ -1,7 +1,7 @@
 {
   "albedo_path": "Assets/Textures/Env_texture/Fence.tga.png",
-  "alpha_cutoff": 0.5,
-  "alpha_mode": 0,
+  "alpha_cutoff": 0.3199999928474426,
+  "alpha_mode": 1,
   "base_color": [
     0.800000011920929,
     0.800000011920929,
@@ -20,6 +20,8 @@
   "normal_path": "",
   "orm_path": "",
   "roughness": 0.5,
+  "shading_model": 1,
+  "surface_type": 0,
   "uv_tiling": [
     1.0,
     1.0

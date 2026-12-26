@@ -115,6 +115,12 @@ FetchContent_Declare(
     GIT_SHALLOW    TRUE
 )
 
+# ------------------------------------------------------------------------------
+# xatlas (Lightmap UV2 Unwrapping & Atlas Packing — vendored single-source)
+# Source: https://github.com/jpcy/xatlas (MIT License)
+# ------------------------------------------------------------------------------
+set(FPS_XATLAS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/xatlas" CACHE PATH "xatlas source dir" FORCE)
+
 FetchContent_MakeAvailable(SDL3 glm JoltPhysics nlohmann_json cgltf ufbx stb recastnavigation)
 set(FPS_CGLTF_DIR "${cgltf_SOURCE_DIR}" CACHE PATH "cgltf source dir" FORCE)
 set(FPS_UFBX_DIR "${ufbx_SOURCE_DIR}" CACHE PATH "ufbx source dir" FORCE)

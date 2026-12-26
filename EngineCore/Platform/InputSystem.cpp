@@ -3,7 +3,6 @@
 #include "Core/Log.h"
 #include "UI/UILayout.h"
 
-#include <SDL3/SDL_sensor.h>
 #include <glm/geometric.hpp>
 #include <algorithm>
 
@@ -21,39 +20,7 @@ InputSystem::InputSystem() {
 #endif
 }
 
-InputSystem::~InputSystem() {
-    ShutdownSensors();
-}
-
-void InputSystem::InitializeSensors() {
-    ShutdownSensors();
-
-    int count = 0;
-    SDL_SensorID* sensors = SDL_GetSensors(&count);
-    if (!sensors) {
-        return;
-    }
-
-    for (int i = 0; i < count; ++i) {
-        if (SDL_GetSensorTypeForID(sensors[i]) == SDL_SENSOR_GYRO) {
-            m_gyroSensor = SDL_OpenSensor(sensors[i]);
-            if (m_gyroSensor) {
-                m_gyroInstanceId = sensors[i];
-                FPS_LOG_INFO("Gyroscope sensor initialized for fine-aiming: %s", SDL_GetSensorName(m_gyroSensor));
-                break;
-            }
-        }
-    }
-    SDL_free(sensors);
-}
-
-void InputSystem::ShutdownSensors() {
-    if (m_gyroSensor) {
-        SDL_CloseSensor(m_gyroSensor);
-        m_gyroSensor = nullptr;
-        m_gyroInstanceId = 0;
-    }
-}
+InputSystem::~InputSystem() = default;
 
 void InputSystem::BeginFrame() {
     m_state.pausePressed = false;
@@ -76,6 +43,7 @@ void InputSystem::ProcessEvent(const SDL_Event& event, const Window& window) {
                 case SDL_SCANCODE_C: m_state.crouchHeld = true; break;
                 case SDL_SCANCODE_G: m_state.grenadePressed = true; break;
                 case SDL_SCANCODE_V: m_state.meleePressed = true; break;
+                case SDL_SCANCODE_E: m_state.interactPressed = true; break;
                 case SDL_SCANCODE_RETURN: m_state.menuConfirmPressed = true; break;
                 case SDL_SCANCODE_R: m_state.reloadPressed = true; break;
                 case SDL_SCANCODE_1: m_state.weaponSwitch = 0; break;
@@ -95,6 +63,15 @@ void InputSystem::ProcessEvent(const SDL_Event& event, const Window& window) {
                 case SDL_SCANCODE_F3:
                     m_profilerVisible = !m_profilerVisible;
                     FPS_LOG_INFO("Profiler overlay %s", m_profilerVisible ? "ON" : "OFF");
+                    break;
+                case SDL_SCANCODE_F4:
+                    m_state.toggleShadowsPressed = true;
+                    break;
+                case SDL_SCANCODE_F5:
+                    m_state.hotReloadPressed = true;
+                    break;
+                case SDL_SCANCODE_F6:
+                    m_state.cycleRenderScalePressed = true;
                     break;
                 default: break;
             }
@@ -122,6 +99,15 @@ void InputSystem::ProcessEvent(const SDL_Event& event, const Window& window) {
         }
         case SDL_EVENT_MOUSE_BUTTON_DOWN: {
             if (!window.IsRelativeMouseMode()) {
+                if (event.button.button == SDL_BUTTON_LEFT) {
+                    int winW = 1, winH = 1, drawW = 1, drawH = 1;
+                    SDL_GetWindowSize(window.GetHandle(), &winW, &winH);
+                    window.GetDrawableSize(drawW, drawH);
+                    const float sx = (winW > 0) ? (static_cast<float>(drawW) / static_cast<float>(winW)) : 1.0f;
+                    const float sy = (winH > 0) ? (static_cast<float>(drawH) / static_cast<float>(winH)) : 1.0f;
+                    m_state.uiClickPressed = true;
+                    m_state.uiClickPos = {event.button.x * sx, event.button.y * sy};
+                }
                 break;
             }
             if (event.button.button == SDL_BUTTON_LEFT) {
@@ -140,22 +126,33 @@ void InputSystem::ProcessEvent(const SDL_Event& event, const Window& window) {
             }
             break;
         }
-        case SDL_EVENT_SENSOR_UPDATE: {
-            if (m_touchHud.gyroEnabled && m_gyroSensor && event.sensor.which == m_gyroInstanceId) {
-                // Landscape gyro mapping: data[1] = yaw rate, data[0] = pitch rate (rad/s)
-                const float yawRate = event.sensor.data[1];
-                const float pitchRate = event.sensor.data[0];
-                m_state.lookDelta.x -= yawRate * m_gyroSensitivity;
-                m_state.lookDelta.y -= pitchRate * m_gyroSensitivity;
-            }
-            break;
-        }
         case SDL_EVENT_FINGER_DOWN: {
             m_touchHud.visible = true;
             const float nx = event.tfinger.x;
             const float ny = event.tfinger.y;
+            {
+                int drawW = 1280, drawH = 720;
+                window.GetDrawableSize(drawW, drawH);
+                m_state.uiClickPressed = true;
+                m_state.uiClickPos = {nx * static_cast<float>(drawW), ny * static_cast<float>(drawH)};
+            }
 
-            if (m_touchHud.fireBtn.Contains(nx, ny)) {
+            if (nx < 0.065f && ny < 0.085f) {
+                m_profilerVisible = !m_profilerVisible;
+                FPS_LOG_INFO("Profiler overlay %s (touch)", m_profilerVisible ? "ON" : "OFF");
+                break;
+            }
+            if (nx >= 0.065f && nx < 0.165f && ny < 0.085f) {
+                m_state.toggleShadowsPressed = true;
+                break;
+            }
+            if (nx >= 0.165f && nx < 0.270f && ny < 0.085f) {
+                m_state.cycleRenderScalePressed = true;
+                break;
+            }
+            if (m_touchHud.interactAvailable && m_touchHud.interactBtn.Contains(nx, ny)) {
+                m_state.interactPressed = true;
+            } else if (m_touchHud.fireBtn.Contains(nx, ny)) {
                 m_fireTouchActive = true;
                 m_fireFingerId = event.tfinger.fingerID;
                 m_touchHud.fireDown = true;
@@ -254,7 +251,12 @@ void InputSystem::ConsumeFixedStepActions() {
     m_state.jumpPressed = false;
     m_state.grenadePressed = false;
     m_state.meleePressed = false;
+    m_state.interactPressed = false;
     m_state.menuConfirmPressed = false;
+    m_state.hotReloadPressed = false;
+    m_state.toggleShadowsPressed = false;
+    m_state.cycleRenderScalePressed = false;
+    m_state.uiClickPressed = false;
     m_state.weaponSwitch = -1;
 }
 
@@ -266,7 +268,13 @@ void InputSystem::SyncTouchButtonsFromLayout(const ui::UILayout& layout, int vie
     for (const auto& e : layout.elements) {
         if (!e.visible) continue;
         const ui::UIRect r = ui::ComputeElementRect(e, sw, sh, layout.safeArea);
-        const TouchButtonRect norm{(r.x + r.w * 0.5f) / sw, (r.y + r.h * 0.5f) / sh, r.w / sw, r.h / sh};
+        // Add subtle +8% edge forgiveness so thumb taps on button borders always register
+        const TouchButtonRect norm{
+            (r.x + r.w * 0.5f) / sw,
+            (r.y + r.h * 0.5f) / sh,
+            (r.w * 1.08f) / sw,
+            (r.h * 1.08f) / sh
+        };
         switch (e.binding) {
             case ui::UIBinding::TouchFire:     m_touchHud.fireBtn = norm; break;
             case ui::UIBinding::TouchAds:      m_touchHud.adsBtn = norm; break;
@@ -274,6 +282,13 @@ void InputSystem::SyncTouchButtonsFromLayout(const ui::UILayout& layout, int vie
             case ui::UIBinding::TouchJump:     m_touchHud.jumpBtn = norm; break;
             case ui::UIBinding::TouchSwitch:   m_touchHud.switchBtn = norm; break;
             case ui::UIBinding::TouchAutoFire: m_touchHud.autoBtn = norm; break;
+            case ui::UIBinding::TouchInteract: m_touchHud.interactBtn = norm; break;
+            case ui::UIBinding::HudInteractPrompt:
+                // Only use HudInteractPrompt as fallback if no explicit TouchInteract exists
+                if (!ui::FindElementByBinding(layout, ui::UIBinding::TouchInteract)) {
+                    m_touchHud.interactBtn = norm;
+                }
+                break;
             default: break;
         }
     }

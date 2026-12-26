@@ -26,7 +26,8 @@ public:
     bool Create(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices);
     void Destroy();
     void Draw() const;
-    void DrawInstanced(uint32_t instanceVbo, uint32_t instanceCount, uint32_t strideBytes) const;
+    void DrawInstanced(uint32_t instanceVbo, uint32_t instanceCount, uint32_t strideBytes, size_t baseOffsetBytes = 0) const;
+    [[nodiscard]] uint32_t GetIndexCount() const { return m_indexCount; }
 
     // Builds a box of given full extents with world-space metric UVs (1 UV unit = uvScale meters)
     static Mesh CreateBox(const glm::vec3& size, float uvScale = 1.0f);
@@ -38,6 +39,7 @@ private:
     uint32_t m_vbo = 0;
     uint32_t m_ebo = 0;
     uint32_t m_indexCount = 0;
+    mutable bool m_instAttribsEnabled = false;
 };
 
 } // namespace fps::renderer

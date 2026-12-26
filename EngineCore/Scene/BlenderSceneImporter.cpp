@@ -146,7 +146,47 @@ BlenderImportReport ImportBlenderScene(LevelData& level,
     const auto& nodes = mdl->GetNodes();
     const auto& subs = mdl->GetSubMeshes();
 
-    // Check if the Blender scene contains explicit COL_/UCX_/UBX_ collider nodes & mark LOD Group Empties
+    // Check if the Blender scene contains explicit COL_/UCX_/UBX_ (prefix or suffix, with optional numeric suffix) collider nodes
+    auto matchColliderTag = [](const std::string& rawName, bool& outIsBox) -> bool {
+        const std::string low = ToLower(rawName);
+        if (low.empty()) return false;
+        std::vector<std::string> tokens;
+        size_t pos = 0;
+        while (pos < low.size()) {
+            while (pos < low.size() && (low[pos] == '_' || low[pos] == '-' || low[pos] == '.' || low[pos] == ' ')) {
+                ++pos;
+            }
+            const size_t start = pos;
+            while (pos < low.size() && low[pos] != '_' && low[pos] != '-' && low[pos] != '.' && low[pos] != ' ') {
+                ++pos;
+            }
+            if (pos > start) {
+                tokens.push_back(low.substr(start, pos - start));
+            }
+        }
+        if (tokens.empty()) return false;
+        auto isAllDigits = [](const std::string& t) {
+            for (char c : t) {
+                if (!std::isdigit(static_cast<unsigned char>(c))) return false;
+            }
+            return !t.empty();
+        };
+        size_t lastIdx = tokens.size();
+        while (lastIdx > 1 && isAllDigits(tokens[lastIdx - 1])) {
+            --lastIdx;
+        }
+        const std::string& firstTok = tokens[0];
+        const std::string& lastTok = tokens[lastIdx - 1];
+        if (firstTok == "ubx" || lastTok == "ubx") {
+            outIsBox = true;
+            return true;
+        }
+        if (firstTok == "col" || lastTok == "col" || firstTok == "ucx" || lastTok == "ucx") {
+            outIsBox = false;
+            return true;
+        }
+        return false;
+    };
     bool hasExplicitColliders = false;
     std::unordered_map<std::string, int> lodMaxTier;
     std::vector<uint8_t> isLodGroupRoot(nodes.size(), 0);
@@ -154,9 +194,17 @@ BlenderImportReport ImportBlenderScene(LevelData& level,
 
     for (size_t ni = 0; ni < nodes.size(); ++ni) {
         const auto& nd = nodes[ni];
-        const std::string low = ToLower(nd.name);
-        if (StartsWith(low, "col_") || StartsWith(low, "ucx_") || StartsWith(low, "ubx_") || EndsWith(low, "_col")) {
+        bool dummyBox = false;
+        if (nd.isColliderNode || matchColliderTag(nd.name, dummyBox)) {
             hasExplicitColliders = true;
+        } else {
+            for (int subIdx : nd.subMeshIndices) {
+                if (subIdx >= 0 && subIdx < static_cast<int>(subs.size()) &&
+                    matchColliderTag(subs[subIdx].name, dummyBox)) {
+                    hasExplicitColliders = true;
+                    break;
+                }
+            }
         }
         std::string base;
         const int tier = ParseLodTier(nd.name, base);
@@ -205,14 +253,32 @@ BlenderImportReport ImportBlenderScene(LevelData& level,
         glm::vec3 pos{0.0f}, rotDeg{0.0f}, scl{1.0f};
         LevelEntity::DecomposeMatrixYXZ(localToParentEnt, pos, rotDeg, scl);
 
-        // Compute LOD distance window if this node belongs to an LOD tier
+        // Compute LOD distance window (inheriting from nearest *_LOD0/1/2 ancestor if this child has a plain name)
         int lodTier = nd.lodLevel;
         float lodMin = nd.lodMinDist;
         float lodMax = nd.lodMaxDist;
+        std::string lodBase;
+        int parsed = ParseLodTier(nd.name, lodBase);
+        if (parsed >= 0) {
+            lodTier = parsed;
+        } else if (lodTier < 0 || lodBase.empty()) {
+            int anc = nd.parentIndex;
+            for (int guard = 0; anc >= 0 && anc < static_cast<int>(nodes.size()) && guard < 32; ++guard) {
+                std::string ancBase;
+                const int ancTier = ParseLodTier(nodes[anc].name, ancBase);
+                if (ancTier >= 0) {
+                    if (lodTier < 0) lodTier = ancTier;
+                    if (lodBase.empty()) {
+                        lodBase = ancBase;
+                        parsed = ancTier;
+                    }
+                    break;
+                }
+                anc = nodes[anc].parentIndex;
+            }
+        }
         if (lodTier >= 0) {
-            std::string base;
-            const int parsed = ParseLodTier(nd.name, base);
-            const int maxT = (parsed >= 0 && lodMaxTier.count(base)) ? lodMaxTier[base] : 1;
+            const int maxT = (!lodBase.empty() && lodMaxTier.count(lodBase)) ? lodMaxTier[lodBase] : 1;
             if (lodTier == 0) {
                 lodMin = 0.0f;
                 lodMax = (maxT > 0) ? options.lod0MaxDist : 1000.0f;
@@ -326,13 +392,20 @@ BlenderImportReport ImportBlenderScene(LevelData& level,
             continue;
         }
 
-        // 2. Collider Nodes (COL_*, *_COL, UCX_* -> MeshTriangles, UBX_* -> Box)
-        const bool isUbx = StartsWith(low, "ubx_");
-        const bool isCol = isUbx || nd.isColliderNode || StartsWith(low, "col_") || StartsWith(low, "ucx_") || EndsWith(low, "_col");
+        // 2. Collider Nodes (COL_*/ *_COL / UCX_* / *_UCX -> MeshTriangles; UBX_* / *_UBX -> Box, incl. _01/.001)
+        bool tagIsBox = false;
+        const bool nodeTaggedCol = matchColliderTag(nd.name, tagIsBox);
+        const bool nodeIsUbx = nd.isBoxColliderNode || (nodeTaggedCol && tagIsBox);
+        const bool nodeIsCol = nodeIsUbx || nd.isColliderNode || nodeTaggedCol;
 
         for (int subIdx : nd.subMeshIndices) {
             if (subIdx < 0 || subIdx >= static_cast<int>(subs.size())) continue;
             const auto& sub = subs[subIdx];
+
+            bool subTagBox = false;
+            const bool subTaggedCol = matchColliderTag(sub.name, subTagBox);
+            const bool isUbx = nodeIsUbx || (subTaggedCol && subTagBox);
+            const bool isCol = nodeIsCol || subTaggedCol;
 
             LevelEntity child;
             child.id = nextId++;

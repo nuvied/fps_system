@@ -3,25 +3,37 @@ plugins {
 }
 
 android {
-    namespace 'com.fpsengine.runtime'
+    namespace 'com.black.commando.iron.ops'
     compileSdk 34
     ndkVersion '26.3.11579264'
 
     defaultConfig {
-        applicationId "com.fpsengine.runtime"
+        applicationId "com.black.commando.iron.ops"
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "0.1.0"
+        versionCode project.hasProperty('VERSION_CODE') ? project.property('VERSION_CODE').toString().toInteger() : 1
+        versionName project.hasProperty('VERSION_NAME') ? project.property('VERSION_NAME').toString() : "0.1.0"
 
         ndk {
-            abiFilters 'arm64-v8a', 'armeabi-v7a'
+            if (project.hasProperty('ALL_ABIS')) {
+                abiFilters 'arm64-v8a', 'armeabi-v7a'
+            } else {
+                abiFilters 'arm64-v8a'
+            }
         }
 
         externalNativeBuild {
             cmake {
                 def depsDir = file("../../build/_deps").absolutePath.replace('\\', '/')
-                def cmakeArgs = ["-DANDROID_STL=c++_shared", "-DFPS_BUILD_EDITOR=OFF"]
+                def cmakeArgs = [
+                    "-DANDROID_STL=c++_shared",
+                    "-DFPS_BUILD_EDITOR=OFF",
+                    "-DCMAKE_C_FLAGS_DEBUG=-O2 -DNDEBUG",
+                    "-DCMAKE_CXX_FLAGS_DEBUG=-O2 -DNDEBUG",
+                    "-DCMAKE_C_FLAGS_RELEASE=-O3 -DNDEBUG -flto=thin",
+                    "-DCMAKE_CXX_FLAGS_RELEASE=-O3 -DNDEBUG -flto=thin",
+                    "-DCMAKE_SHARED_LINKER_FLAGS_RELEASE=-flto=thin -Wl,--gc-sections"
+                ]
                 def prebuiltDeps = [
                     "SDL3": "sdl3-src",
                     "GLM": "glm-src",
@@ -47,6 +59,9 @@ android {
     buildTypes {
         release {
             minifyEnabled false
+            debuggable false
+            jniDebuggable false
+            signingConfig signingConfigs.debug
         }
     }
 
@@ -66,6 +81,7 @@ android {
                 java.srcDirs += [defaultSdlJava]
             }
             java.srcDirs += ['src/main/java']
+            assets.srcDirs += ['build/generated/game_assets']
         }
     }
 
@@ -73,6 +89,155 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+def syncGameAssets = tasks.register('syncGameAssets') {
+    def repoRoot = rootProject.projectDir.parentFile
+    def srcAssets = new File(repoRoot, 'Assets')
+    def srcProj = new File(repoRoot, 'project.fpsproj.json')
+    def outRoot = new File(buildDir, 'generated/game_assets')
+
+    doLast {
+        def outAssets = new File(outRoot, 'Assets')
+        outAssets.mkdirs()
+
+        // Sync Assets/ into build/generated/game_assets/Assets (incremental by timestamp/size)
+        def expectedPaths = new HashSet<String>()
+        long totalBytes = 0L
+        long maxMtime = 0L
+
+        if (srcAssets.exists()) {
+            // Check which scenes already have packed .fpsbin files so we don't duplicate Assets/Levels/ JSON + Lightmaps
+            def packedDir = new File(srcAssets, 'Packed')
+            def hasPackedArchives = packedDir.exists() && packedDir.listFiles()?.any { it.name.toLowerCase().endsWith('.fpsbin') }
+
+            def optimizeImageForAndroid = { File srcFile, File dstFile, String relPath ->
+                try {
+                    def img = javax.imageio.ImageIO.read(srcFile)
+                    if (img == null) {
+                        dstFile.bytes = srcFile.bytes
+                        return
+                    }
+                    int w = img.width
+                    int h = img.height
+                    int maxDim = 1024
+                    boolean isUiTex = relPath.toLowerCase().contains('ui') || srcFile.name.toLowerCase().startsWith('texture-')
+                    boolean isNormal = srcFile.name.toLowerCase().contains('normal') || srcFile.name.toLowerCase().contains('_nrm')
+                    int targetW = w
+                    int targetH = h
+                    if (!isUiTex && (w > maxDim || h > maxDim)) {
+                        double s = (double) maxDim / (double) Math.max(w, h)
+                        targetW = Math.max(1, (int) Math.round(w * s))
+                        targetH = Math.max(1, (int) Math.round(h * s))
+                    }
+
+                    // Check if image actually uses non-opaque alpha
+                    boolean hasAlpha = img.colorModel.hasAlpha()
+                    boolean usesAlpha = false
+                    if (hasAlpha) {
+                        int stepX = Math.max(1, (int) (w / 128))
+                        int stepY = Math.max(1, (int) (h / 128))
+                        for (int y = 0; y < h && !usesAlpha; y += stepY) {
+                            for (int x = 0; x < w; x += stepX) {
+                                int a = (img.getRGB(x, y) >>> 24) & 0xFF
+                                if (a < 250) {
+                                    usesAlpha = true
+                                    break
+                                }
+                            }
+                        }
+                    }
+
+                    boolean useJpeg = !isUiTex && !isNormal && !usesAlpha
+                    int bufType = useJpeg ? java.awt.image.BufferedImage.TYPE_INT_RGB : java.awt.image.BufferedImage.TYPE_INT_ARGB
+                    def outImg = new java.awt.image.BufferedImage(targetW, targetH, bufType)
+                    def g2 = outImg.createGraphics()
+                    g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+                    g2.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING, java.awt.RenderingHints.VALUE_RENDER_QUALITY)
+                    g2.drawImage(img, 0, 0, targetW, targetH, null)
+                    g2.dispose()
+
+                    if (useJpeg) {
+                        if (dstFile.exists()) dstFile.delete()
+                        if (javax.imageio.ImageIO.write(outImg, "jpg", dstFile)) {
+                            return
+                        }
+                    }
+                    if (dstFile.exists()) dstFile.delete()
+                    javax.imageio.ImageIO.write(outImg, "png", dstFile)
+                } catch (Exception e) {
+                    println("[syncGameAssets] Image opt fallback for ${srcFile.name}: ${e.message}")
+                    dstFile.bytes = srcFile.bytes
+                }
+            }
+
+            // Use a version marker in mtime check so re-encoding runs once after switching to optimized staging
+            def optStamp = new File(outRoot, '.tex_opt_v3')
+            boolean forceReopt = !optStamp.exists()
+
+            srcAssets.eachFileRecurse(groovy.io.FileType.FILES) { File f ->
+                def nameLower = f.name.toLowerCase()
+                if (nameLower.endsWith('.blend') || nameLower.endsWith('.blend1') ||
+                    nameLower.endsWith('.tmp') || nameLower.endsWith('.bak')) {
+                    return
+                }
+                def rel = srcAssets.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+                // Skip duplicate Assets/Levels/ (JSON + Lightmap PNGs) when packed .fpsbin archives are present,
+                // but ALWAYS keep *_uv2.bin sidecar caches so mobile never runs xatlas unwrapping at runtime!
+                if (hasPackedArchives && rel.startsWith('Levels/') && !nameLower.endsWith('_uv2.bin')) {
+                    return
+                }
+                def dst = new File(outAssets, rel)
+                boolean isImage = nameLower.endsWith('.png') || nameLower.endsWith('.jpg') || nameLower.endsWith('.jpeg')
+                if (forceReopt || !dst.exists() || dst.lastModified() != f.lastModified()) {
+                    dst.parentFile.mkdirs()
+                    if (isImage) {
+                        optimizeImageForAndroid(f, dst, rel)
+                    } else {
+                        dst.bytes = f.bytes
+                    }
+                    dst.setLastModified(f.lastModified())
+                }
+                expectedPaths.add("Assets/" + rel)
+                totalBytes += dst.length()
+                if (f.lastModified() > maxMtime) maxMtime = f.lastModified()
+            }
+            optStamp.setText("v3", "UTF-8")
+        }
+
+        // Remove stale files from outAssets that no longer exist in repo Assets/
+        if (outAssets.exists()) {
+            outAssets.eachFileRecurse(groovy.io.FileType.FILES) { File f ->
+                def rel = "Assets/" + outAssets.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+                if (!expectedPaths.contains(rel)) {
+                    f.delete()
+                }
+            }
+        }
+
+        // Stage project.fpsproj.json with portable relative Assets/... paths
+        if (srcProj.exists()) {
+            def projText = srcProj.getText('UTF-8')
+            // Normalize absolute Windows/Unix prefixes ending in /Assets or \Assets to relative Assets
+            projText = projText.replaceAll(/(?i)[A-Za-z]:[\/\\][^"'\r\n]*?[\/\\]Assets/, 'Assets')
+            def dstProj = new File(outRoot, 'project.fpsproj.json')
+            dstProj.parentFile.mkdirs()
+            dstProj.setText(projText, 'UTF-8')
+            expectedPaths.add('project.fpsproj.json')
+            totalBytes += dstProj.length()
+            if (srcProj.lastModified() > maxMtime) maxMtime = srcProj.lastModified()
+        }
+
+        def sortedPaths = expectedPaths.toList().sort()
+        def sb = new StringBuilder()
+        sb.append("#STAMP_V2 ").append(sortedPaths.size()).append('_').append(totalBytes).append('_').append(maxMtime).append('\n')
+        sortedPaths.each { p -> sb.append(p).append('\n') }
+        new File(outRoot, 'asset_manifest.txt').setText(sb.toString(), 'UTF-8')
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn(syncGameAssets)
 }
 
 dependencies {

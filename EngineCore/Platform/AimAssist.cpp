@@ -15,7 +15,8 @@ AimAssistResult AimAssist::Evaluate(const physics::PhysicsWorld& physics,
                                     const glm::vec3& up,
                                     const glm::vec2& rawLookDelta,
                                     bool autoFireEnabled,
-                                    float fixedDt) const {
+                                    float fixedDt,
+                                    const std::function<bool(uint32_t)>& isValidHostile) const {
     AimAssistResult out{};
     out.adjustedLookDelta = rawLookDelta;
 
@@ -23,9 +24,15 @@ AimAssistResult AimAssist::Evaluate(const physics::PhysicsWorld& physics,
         return out;
     }
 
-    // Center raycast for exact crosshair lock + slowdown + auto-fire
+    auto isTargetValid = [&](const physics::RaycastHit& h) -> bool {
+        if (!h.hit || !h.isHitbox) return false;
+        if (isValidHostile && !isValidHostile(h.entityId)) return false;
+        return true;
+    };
+
+    // Center raycast for exact crosshair lock + slowdown + auto-fire (alive Hostiles only)
     const physics::RaycastHit centerHit = physics.Raycast(eyePos, forward, m_config.maxRange, true);
-    if (centerHit.hit && centerHit.isHitbox) {
+    if (isTargetValid(centerHit)) {
         out.onTarget = true;
         out.adjustedLookDelta = rawLookDelta * m_config.slowdownFactor;
         out.autoFireTriggered = autoFireEnabled;
@@ -46,7 +53,7 @@ AimAssistResult AimAssist::Evaluate(const physics::PhysicsWorld& physics,
         for (const glm::vec2& off : offsets) {
             const glm::vec3 probeDir = glm::normalize(forward + right * off.x + up * off.y);
             const physics::RaycastHit probeHit = physics.Raycast(eyePos, probeDir, m_config.maxRange, true);
-            if (probeHit.hit && probeHit.isHitbox) {
+            if (isTargetValid(probeHit)) {
                 const glm::vec3 toTarget = glm::normalize(probeHit.point - eyePos);
                 const float yawErr = glm::dot(toTarget, right);
                 const float pitchErr = glm::dot(toTarget, up);

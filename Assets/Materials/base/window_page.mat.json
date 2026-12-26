@@ -20,6 +20,8 @@
   "normal_path": "",
   "orm_path": "",
   "roughness": 0.5,
+  "shading_model": 1,
+  "surface_type": 0,
   "uv_tiling": [
     1.0,
     1.0

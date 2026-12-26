@@ -232,4 +232,15 @@ bool CharacterController::ConsumeFootstep() {
     return stepped;
 }
 
+void CharacterController::ApplyImpulse(const glm::vec3& impulse) {
+    if (!m_impl || !m_impl->character) {
+        return;
+    }
+    m_impl->velocity += impulse;
+    if (impulse.y > 0.5f) {
+        m_impl->grounded = false;
+    }
+    m_impl->character->SetLinearVelocity(JPH::Vec3(m_impl->velocity.x, m_impl->velocity.y, m_impl->velocity.z));
+}
+
 } // namespace fps::physics

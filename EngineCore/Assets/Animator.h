@@ -15,7 +15,9 @@ public:
 
     void SetSkeleton(const Skeleton* skeleton);
     void Play(int clipIndex, bool loop = true);
+    void PlayRange(int clipIndex, float startSec, float endSec, bool loop = true);
     void CrossFade(int clipIndex, float fadeDurationSec, bool loop = true);
+    void CrossFadeRange(int clipIndex, float startSec, float endSec, float fadeDurationSec, bool loop = true);
 
     void SetPlaying(bool playing) { m_playing = playing; }
     void SetSpeed(float speed) { m_speed = speed; }
@@ -47,6 +49,10 @@ private:
     int m_boneCount = 0;
     float m_currentTime = 0.0f;
     float m_prevTime = 0.0f;
+    float m_rangeStart = 0.0f;
+    float m_rangeEnd = 0.0f;
+    float m_prevRangeStart = 0.0f;
+    float m_prevRangeEnd = 0.0f;
     float m_fadeTimer = 0.0f;
     float m_fadeDuration = 0.0f;
     float m_speed = 1.0f;

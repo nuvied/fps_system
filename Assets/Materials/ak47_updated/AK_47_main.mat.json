@@ -1,0 +1,27 @@
+{
+  "albedo_path": "build/MinimalEditor/Release/Assets/Textures/ak_47_low_AK_47_main_AlbedoTransparency.png",
+  "alpha_cutoff": 0.5,
+  "alpha_mode": 0,
+  "base_color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "emissive_color": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emissive_path": "",
+  "id": "AK_47_main",
+  "metallic": 0.2160000056028366,
+  "name": "AK_47_main",
+  "normal_path": "E:/Work/Weapons3D/Ak47/maps/ak_47_low_AK_47_main_Normal.png",
+  "orm_path": "",
+  "roughness": 0.375,
+  "uv_tiling": [
+    1.0,
+    1.0
+  ]
+}

@@ -43,3 +43,6 @@ Thumbs.db
 *.user
 *.suo
 *.log
+*.bak
+*.tmp
+*.lnk

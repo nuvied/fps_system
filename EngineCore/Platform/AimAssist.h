@@ -2,6 +2,8 @@
 
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
+#include <cstdint>
+#include <functional>
 
 namespace fps::physics {
 class PhysicsWorld;
@@ -32,7 +34,8 @@ public:
                              const glm::vec3& up,
                              const glm::vec2& rawLookDelta,
                              bool autoFireEnabled,
-                             float fixedDt) const;
+                             float fixedDt,
+                             const std::function<bool(uint32_t)>& isValidHostile = {}) const;
 
     AimAssistConfig& GetConfig() { return m_config; }
     const AimAssistConfig& GetConfig() const { return m_config; }

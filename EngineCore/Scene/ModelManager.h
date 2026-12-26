@@ -38,12 +38,14 @@ public:
                      renderer::MaterialManager* materials = nullptr,
                      const glm::vec3& cameraPos = {0.0f, 0.0f, 0.0f},
                      bool enableLod = true,
-                     bool showColliders = false);
+                     bool showColliders = false,
+                     const renderer::Texture* lightmap = nullptr,
+                     const std::vector<renderer::Texture>* lightmapPages = nullptr);
 
     assets::Animator* GetAnimator(uint32_t entityId);
+    std::string ResolvePath(const std::string& path, bool expectDirectory = false) const;
 
 private:
-    std::string ResolvePath(const std::string& path, bool expectDirectory) const;
 
     std::string m_assetsRoot;
     std::unordered_map<std::string, std::unique_ptr<renderer::Model>> m_models;

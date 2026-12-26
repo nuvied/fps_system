@@ -57,6 +57,7 @@ add_library(EngineCore STATIC
     Renderer/Camera.cpp
     Renderer/LightmapBaker.h
     Renderer/LightmapBaker.cpp
+    ${FPS_XATLAS_DIR}/xatlas.cpp
     Renderer/ForwardRenderer.h
     Renderer/ForwardRenderer.cpp
     Renderer/Framebuffer.h
@@ -82,6 +83,15 @@ add_library(EngineCore STATIC
     Shooting/WeaponStateMachine.cpp
     Shooting/GrenadeSystem.h
     Shooting/GrenadeSystem.cpp
+    Shooting/WeaponAttachment.h
+    Shooting/WeaponAttachment.cpp
+
+    Gameplay/GameMode.h
+    Gameplay/GameMode.cpp
+    Gameplay/CampaignProgress.h
+    Gameplay/CampaignProgress.cpp
+    Gameplay/CampaignDataManager.h
+    Gameplay/CampaignDataManager.cpp
 
     Scene/GrayboxScene.h
     Scene/GrayboxScene.cpp
@@ -118,6 +128,7 @@ target_include_directories(EngineCore
         ${FPS_CGLTF_DIR}
         ${FPS_UFBX_DIR}
         ${FPS_STB_DIR}
+        ${FPS_XATLAS_DIR}
 )
 
 if(ANDROID)
@@ -156,7 +167,7 @@ else()
             RecastNavigation::Detour
     )
     if(WIN32)
-        target_link_libraries(EngineCore PUBLIC opengl32)
+        target_link_libraries(EngineCore PUBLIC opengl32 mfplat mfreadwrite mfuuid)
         target_compile_definitions(EngineCore PUBLIC FPS_PLATFORM_WINDOWS=1 NOMINMAX WIN32_LEAN_AND_MEAN)
     else()
         find_package(OpenGL REQUIRED)

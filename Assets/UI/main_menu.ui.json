@@ -1,0 +1,605 @@
+{
+  "elements": [
+    {
+      "anchor_max": [
+        1.0,
+        1.0
+      ],
+      "anchor_min": [
+        0.0,
+        0.0
+      ],
+      "anchored_pos": [
+        0.0,
+        0.0
+      ],
+      "bg_color": [
+        0.019999999552965164,
+        0.05000000074505806,
+        0.09000000357627869,
+        0.7200000286102295
+      ],
+      "binding": 0,
+      "fg_color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 2.0,
+      "id": 1,
+      "image_path": "",
+      "mobile_only": false,
+      "name": "Backdrop",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "size": [
+        0.0,
+        0.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "",
+      "type": 0,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        0.0,
+        0.5
+      ],
+      "anchor_min": [
+        0.0,
+        0.5
+      ],
+      "anchored_pos": [
+        52.0,
+        0.0
+      ],
+      "bg_color": [
+        0.03999999910593033,
+        0.07999999821186066,
+        0.12999999523162842,
+        0.8999999761581421
+      ],
+      "binding": 0,
+      "fg_color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 2.0,
+      "id": 2,
+      "image_path": "",
+      "mobile_only": false,
+      "name": "LeftMenuPanel",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0,
+        0.5
+      ],
+      "size": [
+        380.0,
+        460.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "",
+      "type": 0,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        0.0,
+        0.5
+      ],
+      "anchor_min": [
+        0.0,
+        0.5
+      ],
+      "anchored_pos": [
+        52.0,
+        -230.0
+      ],
+      "bg_color": [
+        0.30000001192092896,
+        0.8399999737739563,
+        0.9800000190734863,
+        0.9599999785423279
+      ],
+      "binding": 0,
+      "fg_color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 2.0,
+      "id": 3,
+      "image_path": "",
+      "mobile_only": false,
+      "name": "AccentBar",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0,
+        0.0
+      ],
+      "size": [
+        380.0,
+        4.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "",
+      "type": 0,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        0.0,
+        0.5
+      ],
+      "anchor_min": [
+        0.0,
+        0.5
+      ],
+      "anchored_pos": [
+        76.0,
+        -172.0
+      ],
+      "bg_color": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "binding": 0,
+      "fg_color": [
+        0.5600000023841858,
+        0.9200000166893005,
+        1.0,
+        1.0
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 3.0,
+      "id": 4,
+      "image_path": "",
+      "mobile_only": false,
+      "name": "TitleText",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0,
+        0.5
+      ],
+      "size": [
+        340.0,
+        42.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "BLACK COMMANDO",
+      "type": 2,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        0.0,
+        0.5
+      ],
+      "anchor_min": [
+        0.0,
+        0.5
+      ],
+      "anchored_pos": [
+        76.0,
+        -132.0
+      ],
+      "bg_color": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "binding": 0,
+      "fg_color": [
+        0.9599999785423279,
+        0.7799999713897705,
+        0.2800000011920929,
+        0.9599999785423279
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 1.75,
+      "id": 5,
+      "image_path": "",
+      "mobile_only": false,
+      "name": "SubtitleText",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0,
+        0.5
+      ],
+      "size": [
+        340.0,
+        26.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "// IRON OPS CAMPAIGN",
+      "type": 2,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        0.0,
+        0.5
+      ],
+      "anchor_min": [
+        0.0,
+        0.5
+      ],
+      "anchored_pos": [
+        76.0,
+        -34.0
+      ],
+      "bg_color": [
+        0.30000001192092896,
+        0.2199999988079071,
+        0.07999999821186066,
+        0.949999988079071
+      ],
+      "binding": 14,
+      "fg_color": [
+        1.0,
+        0.9300000071525574,
+        0.6800000071525574,
+        1.0
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 2.0999999046325684,
+      "id": 6,
+      "image_path": "",
+      "mobile_only": false,
+      "name": "BtnPlay",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0,
+        0.5
+      ],
+      "size": [
+        332.0,
+        56.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "[ CAMPAIGN // DEPLOY > ]",
+      "type": 4,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        0.0,
+        0.5
+      ],
+      "anchor_min": [
+        0.0,
+        0.5
+      ],
+      "anchored_pos": [
+        76.0,
+        42.0
+      ],
+      "bg_color": [
+        0.07000000029802322,
+        0.12999999523162842,
+        0.20000000298023224,
+        0.9200000166893005
+      ],
+      "binding": 14,
+      "fg_color": [
+        0.8399999737739563,
+        0.9399999976158142,
+        1.0,
+        0.9599999785423279
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 1.899999976158142,
+      "id": 8,
+      "image_path": "",
+      "mobile_only": false,
+      "name": "BtnMissions",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0,
+        0.5
+      ],
+      "size": [
+        332.0,
+        48.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "[ MISSION SELECT // ARMORY ]",
+      "type": 4,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        0.0,
+        0.5
+      ],
+      "anchor_min": [
+        0.0,
+        0.5
+      ],
+      "anchored_pos": [
+        76.0,
+        112.0
+      ],
+      "bg_color": [
+        0.05999999865889549,
+        0.10000000149011612,
+        0.1599999964237213,
+        0.8999999761581421
+      ],
+      "binding": 15,
+      "fg_color": [
+        0.8199999928474426,
+        0.8799999952316284,
+        0.9399999976158142,
+        0.9200000166893005
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 1.899999976158142,
+      "id": 7,
+      "image_path": "",
+      "mobile_only": false,
+      "name": "BtnQuit",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0,
+        0.5
+      ],
+      "size": [
+        332.0,
+        48.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "[ EXIT GAME ]",
+      "type": 4,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        1.0,
+        0.0
+      ],
+      "anchor_min": [
+        1.0,
+        0.0
+      ],
+      "anchored_pos": [
+        -28.0,
+        24.0
+      ],
+      "bg_color": [
+        0.03999999910593033,
+        0.07999999821186066,
+        0.12999999523162842,
+        0.8799999952316284
+      ],
+      "binding": 0,
+      "fg_color": [
+        0.5600000023841858,
+        0.8999999761581421,
+        1.0,
+        0.9599999785423279
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 1.5,
+      "id": 9,
+      "image_path": "",
+      "mobile_only": false,
+      "name": "OperatorBadge",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        1.0,
+        0.0
+      ],
+      "size": [
+        270.0,
+        44.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "OPERATOR_01 // ONLINE",
+      "type": 4,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    }
+  ],
+  "name": "Main Menu",
+  "safe_area": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ]
+}

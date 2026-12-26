@@ -21,6 +21,7 @@ public:
 
     void Bind() const;
     [[nodiscard]] int32_t GetUniformLocation(const char* name) const;
+    void BindUniformBlock(const char* blockName, uint32_t bindingPoint) const;
 
     void SetInt(int32_t loc, int value) const;
     void SetFloat(int32_t loc, float value) const;

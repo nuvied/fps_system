@@ -26,14 +26,15 @@ struct TouchHudState {
     TouchButtonRect fireBtn  {0.86f, 0.72f, 0.14f, 0.18f};
     TouchButtonRect adsBtn   {0.73f, 0.78f, 0.10f, 0.14f};
     TouchButtonRect reloadBtn{0.73f, 0.58f, 0.10f, 0.12f};
-    TouchButtonRect jumpBtn  {0.86f, 0.48f, 0.10f, 0.12f};
-    TouchButtonRect switchBtn{0.50f, 0.90f, 0.14f, 0.10f};
-    TouchButtonRect autoBtn  {0.90f, 0.14f, 0.12f, 0.09f};
+    TouchButtonRect jumpBtn    {0.86f, 0.48f, 0.10f, 0.12f};
+    TouchButtonRect switchBtn  {0.50f, 0.90f, 0.14f, 0.10f};
+    TouchButtonRect autoBtn    {0.90f, 0.14f, 0.12f, 0.09f};
+    TouchButtonRect interactBtn{0.50f, 0.65f, 0.24f, 0.09f};
 
     bool fireDown = false;
     bool adsDown = false;
     bool autoFireEnabled = false;
-    bool gyroEnabled = true;
+    bool interactAvailable = false;
 };
 
 struct InputState {
@@ -51,9 +52,15 @@ struct InputState {
     bool crouchHeld = false;
     bool grenadePressed = false;
     bool meleePressed = false;
+    bool interactPressed = false;
     bool menuConfirmPressed = false;
     bool pausePressed = false;
+    bool hotReloadPressed = false;
+    bool toggleShadowsPressed = false;
+    bool cycleRenderScalePressed = false;
     bool autoFireEnabled = false;
+    bool uiClickPressed = false;
+    glm::vec2 uiClickPos{0.0f, 0.0f}; // Drawable pixel coordinates of left-click / tap when cursor is free
 };
 
 } // namespace fps::platform

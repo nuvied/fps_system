@@ -10,7 +10,7 @@ class ModelManager;
 
 struct BlenderImportOptions {
     bool extractMaterials = true;       // Extract all mesh materials to Assets/Materials/<modelStem>/
-    bool autoCollideVisuals = false;    // If true, visual LOD0/non-LOD meshes also get MeshTriangles collider when no COL_ nodes exist
+    bool autoCollideVisuals = true;     // If true, visual LOD0/non-LOD meshes get MeshTriangles collider when no COL_ nodes exist
     bool replaceExistingImport = true;  // Non-destructive re-import: replaces previous children of <ModelStem>_BlenderImport
     float lod0MaxDist = 30.0f;          // Camera distance to switch LOD0 -> LOD1
     float lod1MaxDist = 75.0f;          // Camera distance to switch LOD1 -> LOD2

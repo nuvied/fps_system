@@ -1,13 +1,19 @@
 #include "Navigation/NavMesh.h"
 #include "Core/Log.h"
 #include "Renderer/ForwardRenderer.h"
+#include "Renderer/GLApi.h"
+#include "Renderer/Model.h"
 #include "Scene/LevelData.h"
+#include "Scene/ModelManager.h"
 
 #include <Recast.h>
 #include <DetourNavMesh.h>
 #include <DetourNavMeshBuilder.h>
 #include <DetourNavMeshQuery.h>
 
+#include <glm/geometric.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/mat3x3.hpp>
 #include <glm/mat4x4.hpp>
 #include <glm/vec4.hpp>
 #include <algorithm>
@@ -52,52 +58,228 @@ void NavMesh::Destroy() {
     m_polyCount = 0;
     m_debugMesh.Destroy();
     m_debugTex.Destroy();
+    if (m_debugEdgeVbo != 0) {
+        glDeleteBuffers(1, &m_debugEdgeVbo);
+        m_debugEdgeVbo = 0;
+    }
+    if (m_debugEdgeVao != 0) {
+        glDeleteVertexArrays(1, &m_debugEdgeVao);
+        m_debugEdgeVao = 0;
+    }
+    m_debugEdgeVertCount = 0;
+    m_debugCenter = glm::vec3{0.0f};
+    m_debugRadius = 100.0f;
 }
 
-bool NavMesh::BuildFromLevel(const scene::LevelData& level, const NavBakeSettings& settings) {
+bool NavMesh::BuildFromLevel(const scene::LevelData& level,
+                             const NavBakeSettings& settings,
+                             scene::ModelManager* models) {
     Destroy();
 
-    // 1. Collect triangulated world geometry from all StaticMesh entities
+    // Optional Bake Area AABB
+    const glm::vec3 halfBounds = glm::max(settings.boundsSize * 0.5f, glm::vec3{0.5f});
+    const glm::vec3 areaMin = settings.boundsCenter - halfBounds;
+    const glm::vec3 areaMax = settings.boundsCenter + halfBounds;
+
+    auto triOverlapsArea = [&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& c) -> bool {
+        if (!settings.useBounds) return true;
+        const glm::vec3 tMin = glm::min(a, glm::min(b, c));
+        const glm::vec3 tMax = glm::max(a, glm::max(b, c));
+        return !(tMax.x < areaMin.x || tMin.x > areaMax.x ||
+                 tMax.y < areaMin.y || tMin.y > areaMax.y ||
+                 tMax.z < areaMin.z || tMin.z > areaMax.z);
+    };
+
+    // 1. Collect triangulated world geometry from all enabled StaticMesh entities (primitives + glTF/FBX models)
     std::vector<float> verts;
     std::vector<int> tris;
-    verts.reserve(level.entities.size() * 8 * 3);
-    tris.reserve(level.entities.size() * 36);
+    verts.reserve(16384);
+    tris.reserve(16384);
 
     float bmin[3] = { 1e9f,  1e9f,  1e9f};
     float bmax[3] = {-1e9f, -1e9f, -1e9f};
 
-    for (const scene::LevelEntity& e : level.entities) {
-        if (e.type != scene::EntityType::StaticMesh) continue;
-        // Skip ceiling slabs high above walkable space so Recast interior heightfield stays clean
-        if (e.name == "Ceiling" || e.position.y > 5.2f) continue;
-
-        const glm::mat4 model = e.ComputeModelMatrix();
-        const int baseVert = static_cast<int>(verts.size() / 3);
-        for (int i = 0; i < 8; ++i) {
-            const glm::vec4 wp = model * glm::vec4(kCubeCorners[i], 1.0f);
-            verts.push_back(wp.x);
-            verts.push_back(wp.y);
-            verts.push_back(wp.z);
-            bmin[0] = std::min(bmin[0], wp.x); bmax[0] = std::max(bmax[0], wp.x);
-            bmin[1] = std::min(bmin[1], wp.y); bmax[1] = std::max(bmax[1], wp.y);
-            bmin[2] = std::min(bmin[2], wp.z); bmax[2] = std::max(bmax[2], wp.z);
+    auto pushTri = [&](const glm::vec3& p0, const glm::vec3& p1, const glm::vec3& p2) {
+        if (!triOverlapsArea(p0, p1, p2)) return;
+        const int base = static_cast<int>(verts.size() / 3);
+        const glm::vec3 pts[3] = {p0, p1, p2};
+        for (int k = 0; k < 3; ++k) {
+            verts.push_back(pts[k].x);
+            verts.push_back(pts[k].y);
+            verts.push_back(pts[k].z);
+            bmin[0] = std::min(bmin[0], pts[k].x); bmax[0] = std::max(bmax[0], pts[k].x);
+            bmin[1] = std::min(bmin[1], pts[k].y); bmax[1] = std::max(bmax[1], pts[k].y);
+            bmin[2] = std::min(bmin[2], pts[k].z); bmax[2] = std::max(bmax[2], pts[k].z);
         }
-        for (int i = 0; i < 36; ++i) {
-            tris.push_back(baseVert + kCubeTris[i]);
+        tris.push_back(base);
+        tris.push_back(base + 1);
+        tris.push_back(base + 2);
+    };
+
+    auto appendSubMesh = [&](const renderer::GpuSubMesh& sub, const glm::mat4& worldMat) {
+        if (sub.collisionPositions.empty() || sub.collisionIndices.size() < 3) return;
+        const bool flipWinding = (glm::determinant(glm::mat3(worldMat)) < 0.0f);
+        const size_t idxCount = sub.collisionIndices.size();
+        const size_t vCount = sub.collisionPositions.size();
+        for (size_t i = 0; i + 2 < idxCount; i += 3) {
+            const uint32_t i0 = sub.collisionIndices[i + 0];
+            const uint32_t i1 = sub.collisionIndices[flipWinding ? (i + 2) : (i + 1)];
+            const uint32_t i2 = sub.collisionIndices[flipWinding ? (i + 1) : (i + 2)];
+            if (i0 >= vCount || i1 >= vCount || i2 >= vCount) continue;
+            const glm::vec3 p0 = glm::vec3(worldMat * glm::vec4(sub.collisionPositions[i0], 1.0f));
+            const glm::vec3 p1 = glm::vec3(worldMat * glm::vec4(sub.collisionPositions[i1], 1.0f));
+            const glm::vec3 p2 = glm::vec3(worldMat * glm::vec4(sub.collisionPositions[i2], 1.0f));
+            pushTri(p0, p1, p2);
+        }
+    };
+
+    auto appendAabbBox = [&](const glm::vec3& localMin, const glm::vec3& localMax, const glm::mat4& worldMat) {
+        const glm::vec3 localCenter = (localMin + localMax) * 0.5f;
+        const glm::vec3 localSize = glm::max(localMax - localMin, glm::vec3{0.05f});
+        const glm::mat4 boxMat = worldMat * glm::translate(glm::mat4(1.0f), localCenter) * glm::scale(glm::mat4(1.0f), localSize);
+        const bool flipWinding = (glm::determinant(glm::mat3(boxMat)) < 0.0f);
+        glm::vec3 worldCorners[8];
+        for (int i = 0; i < 8; ++i) {
+            worldCorners[i] = glm::vec3(boxMat * glm::vec4(kCubeCorners[i], 1.0f));
+        }
+        for (int i = 0; i < 36; i += 3) {
+            const int i0 = kCubeTris[i + 0];
+            const int i1 = kCubeTris[flipWinding ? (i + 2) : (i + 1)];
+            const int i2 = kCubeTris[flipWinding ? (i + 1) : (i + 2)];
+            pushTri(worldCorners[i0], worldCorners[i1], worldCorners[i2]);
+        }
+    };
+
+    const bool collidersOnlyMode = (settings.geometrySource == NavGeometrySource::CollidersOnly);
+
+    for (const scene::LevelEntity& e : level.entities) {
+        if (!level.IsEntityEffectivelyEnabled(e)) continue;
+        if (e.type != scene::EntityType::StaticMesh) continue;
+        if (e.colliderMode == scene::ColliderMode::None) continue;
+        if (e.name == "Ceiling") continue;
+
+        const glm::mat4 entityWorld = level.ComputeEntityWorldMatrix(e);
+
+        if (e.modelPath.empty()) {
+            // Primitive box entity always has a Jolt box collider unless ColliderMode::None
+            appendAabbBox(glm::vec3{-0.5f}, glm::vec3{0.5f}, entityWorld);
+        } else if (models) {
+            const renderer::Model* mdl = models->GetOrLoad(e.modelPath, e.modelTexturePath);
+            if (!mdl) continue;
+            const auto& subs = mdl->GetSubMeshes();
+            if (e.modelSubMeshIndex >= 0 && e.modelSubMeshIndex < static_cast<int>(subs.size())) {
+                const auto& sub = subs[static_cast<size_t>(e.modelSubMeshIndex)];
+                if (sub.isSkinned) continue;
+                if (!e.colliderOnly && e.IsMaterialSlotDeleted(sub.materialSlotIndex)) continue;
+                if (collidersOnlyMode && !e.colliderOnly && e.colliderMode == scene::ColliderMode::Auto) continue;
+                if (e.colliderMode == scene::ColliderMode::Box) {
+                    appendAabbBox(sub.aabbMin, sub.aabbMax, entityWorld);
+                } else {
+                    appendSubMesh(sub, entityWorld);
+                }
+            } else {
+                const auto& nodes = mdl->GetNodes();
+                if (nodes.empty()) {
+                    if (collidersOnlyMode && !e.colliderOnly && e.colliderMode == scene::ColliderMode::Auto) continue;
+                    for (const auto& sub : subs) {
+                        if (sub.isSkinned) continue;
+                        if (!e.colliderOnly && e.lodLevel > 0) continue;
+                        if (!e.colliderOnly && e.IsMaterialSlotDeleted(sub.materialSlotIndex)) continue;
+                        if (e.colliderMode == scene::ColliderMode::Box) {
+                            appendAabbBox(sub.aabbMin, sub.aabbMax, entityWorld);
+                        } else {
+                            appendSubMesh(sub, entityWorld);
+                        }
+                    }
+                } else {
+                    bool hasExplicitColliderNodes = false;
+                    for (const auto& nd : nodes) {
+                        if (nd.isColliderNode) { hasExplicitColliderNodes = true; break; }
+                    }
+                    std::vector<glm::mat4> nodeWorld(nodes.size(), glm::mat4(1.0f));
+                    std::vector<uint8_t> nodeVisible(nodes.size(), 1);
+                    for (size_t ni = 0; ni < nodes.size(); ++ni) {
+                        const auto& nd = nodes[ni];
+                        const scene::ModelNodeOverride* ov = e.FindNodeOverride(static_cast<int>(ni));
+                        const bool parentVis = (nd.parentIndex >= 0 && nd.parentIndex < static_cast<int>(ni))
+                            ? (nodeVisible[nd.parentIndex] != 0) : true;
+                        const bool effectiveVis = parentVis && (ov ? ov->visible : true);
+                        nodeVisible[ni] = effectiveVis ? 1 : 0;
+
+                        glm::mat4 local = nd.localMatrix;
+                        if (ov) {
+                            glm::mat4 delta(1.0f);
+                            delta = glm::translate(delta, ov->positionOffset);
+                            delta = glm::rotate(delta, glm::radians(ov->rotationOffsetDeg.y), {0.0f, 1.0f, 0.0f});
+                            delta = glm::rotate(delta, glm::radians(ov->rotationOffsetDeg.x), {1.0f, 0.0f, 0.0f});
+                            delta = glm::rotate(delta, glm::radians(ov->rotationOffsetDeg.z), {0.0f, 0.0f, 1.0f});
+                            delta = glm::scale(delta, ov->scaleMultiplier);
+                            local = local * delta;
+                        }
+
+                        const glm::mat4 pMat = (nd.parentIndex >= 0 && nd.parentIndex < static_cast<int>(ni))
+                            ? nodeWorld[nd.parentIndex] : entityWorld;
+                        nodeWorld[ni] = pMat * local;
+
+                        if (!effectiveVis || nd.subMeshIndices.empty()) continue;
+
+                        // Filter according to geometrySource
+                        const bool isExplicitColEntity = e.colliderOnly ||
+                                                         e.colliderMode == scene::ColliderMode::Box ||
+                                                         e.colliderMode == scene::ColliderMode::MeshTriangles;
+                        if (collidersOnlyMode) {
+                            if (!nd.isColliderNode && !isExplicitColEntity) continue;
+                        } else {
+                            if (hasExplicitColliderNodes && !nd.isColliderNode && e.colliderMode == scene::ColliderMode::Auto) continue;
+                        }
+                        if (!nd.isColliderNode && nd.lodLevel > 0) continue;
+
+                        const bool useBox = (nd.isColliderNode && nd.isBoxColliderNode) ||
+                                            (!nd.isColliderNode && e.colliderMode == scene::ColliderMode::Box);
+                        for (int si : nd.subMeshIndices) {
+                            if (si < 0 || si >= static_cast<int>(subs.size())) continue;
+                            const auto& sub = subs[static_cast<size_t>(si)];
+                            if (sub.isSkinned) continue;
+                            if (!e.colliderOnly && !nd.isColliderNode && e.IsMaterialSlotDeleted(sub.materialSlotIndex)) continue;
+                            if (useBox) {
+                                appendAabbBox(sub.aabbMin, sub.aabbMax, nodeWorld[ni]);
+                            } else {
+                                appendSubMesh(sub, nodeWorld[ni]);
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
     const int nverts = static_cast<int>(verts.size() / 3);
     const int ntris = static_cast<int>(tris.size() / 3);
     if (nverts == 0 || ntris == 0) {
-        FPS_LOG_ERROR("NavMesh::BuildFromLevel: no StaticMesh geometry found");
+        FPS_LOG_ERROR("NavMesh::BuildFromLevel: no StaticMesh geometry found%s",
+                      settings.useBounds ? " inside Bake Area bounds" : "");
         return false;
     }
 
-    // 2. Configure Recast
+    if (settings.useBounds) {
+        bmin[0] = areaMin.x; bmin[1] = areaMin.y; bmin[2] = areaMin.z;
+        bmax[0] = areaMax.x; bmax[1] = areaMax.y; bmax[2] = areaMax.z;
+    }
+
+    // 2. Configure Recast (auto-guard cellSize on huge unbounded maps so grid stays within memory limits)
+    float effCellSize = std::max(settings.cellSize, 0.05f);
+    const float spanX = std::max(0.5f, bmax[0] - bmin[0]);
+    const float spanZ = std::max(0.5f, bmax[2] - bmin[2]);
+    const float maxSpan = std::max(spanX, spanZ);
+    if (maxSpan / effCellSize > 1600.0f) {
+        effCellSize = maxSpan / 1600.0f;
+        FPS_LOG_WARN("NavMesh: map span %.1fm too large for cellSize %.2f; clamping to %.2f (tip: enable Bake Area Bounds!)",
+                     maxSpan, settings.cellSize, effCellSize);
+    }
+
     rcConfig cfg{};
-    cfg.cs = settings.cellSize;
-    cfg.ch = settings.cellHeight;
+    cfg.cs = effCellSize;
+    cfg.ch = std::max(settings.cellHeight, 0.05f);
     cfg.walkableSlopeAngle = settings.agentMaxSlopeDeg;
     cfg.walkableHeight = static_cast<int>(std::ceil(settings.agentHeight / cfg.ch));
     cfg.walkableClimb = static_cast<int>(std::floor(settings.agentMaxClimb / cfg.ch));
@@ -113,6 +295,8 @@ bool NavMesh::BuildFromLevel(const scene::LevelData& level, const NavBakeSetting
     rcVcopy(cfg.bmin, bmin);
     rcVcopy(cfg.bmax, bmax);
     rcCalcGridSize(cfg.bmin, cfg.bmax, cfg.cs, &cfg.width, &cfg.height);
+    FPS_LOG_INFO("NavMesh baking %d tris (%d verts), grid %dx%d (cs=%.2f, bounds=[%.1f..%.1f, %.1f..%.1f, %.1f..%.1f])",
+                 ntris, nverts, cfg.width, cfg.height, cfg.cs, bmin[0], bmax[0], bmin[1], bmax[1], bmin[2], bmax[2]);
 
     rcContext ctx(false);
 
@@ -257,37 +441,144 @@ bool NavMesh::LoadFromBinary(const std::vector<uint8_t>& data) {
 
 void NavMesh::RebuildDebugMesh() {
     m_polyCount = 0;
+    if (m_debugEdgeVbo != 0) {
+        glDeleteBuffers(1, &m_debugEdgeVbo);
+        m_debugEdgeVbo = 0;
+    }
+    if (m_debugEdgeVao != 0) {
+        glDeleteVertexArrays(1, &m_debugEdgeVao);
+        m_debugEdgeVao = 0;
+    }
+    m_debugEdgeVertCount = 0;
+    m_debugCenter = glm::vec3{0.0f};
+    m_debugRadius = 100.0f;
     if (!m_navMesh) return;
 
     std::vector<renderer::Vertex> vertices;
     std::vector<uint32_t> indices;
+    std::vector<glm::vec3> edgeVerts;
+
+    glm::vec3 bMin{ 1e9f,  1e9f,  1e9f};
+    glm::vec3 bMax{-1e9f, -1e9f, -1e9f};
+
+    constexpr float kFillLiftY = 0.12f;
+    constexpr float kEdgeLiftY = 0.15f;
 
     const dtNavMesh* cm = m_navMesh;
-    const dtMeshTile* tile = cm->getTile(0);
-    if (!tile || !tile->header) return;
+    const int maxTiles = cm->getMaxTiles();
+    for (int ti = 0; ti < maxTiles; ++ti) {
+        const dtMeshTile* tile = cm->getTile(ti);
+        if (!tile || !tile->header) continue;
 
-    m_polyCount = tile->header->polyCount;
-    for (int i = 0; i < tile->header->polyCount; ++i) {
-        const dtPoly& poly = tile->polys[i];
-        if (poly.vertCount < 3) continue;
+        m_polyCount += tile->header->polyCount;
+        for (int i = 0; i < tile->header->polyCount; ++i) {
+            const dtPoly& poly = tile->polys[i];
+            if (poly.vertCount < 3 || poly.getType() == DT_POLYTYPE_OFFMESH_CONNECTION) continue;
 
-        const uint32_t base = static_cast<uint32_t>(vertices.size());
-        for (int v = 0; v < poly.vertCount; ++v) {
-            const float* pt = &tile->verts[poly.verts[v] * 3];
-            vertices.push_back({{pt[0], pt[1] + 0.06f, pt[2]}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f}});
-        }
-        // Triangle fan for convex nav polygon
-        for (int v = 1; v + 1 < poly.vertCount; ++v) {
-            indices.push_back(base);
-            indices.push_back(base + static_cast<uint32_t>(v + 1));
-            indices.push_back(base + static_cast<uint32_t>(v));
+            // Collect crisp polygon outline edges
+            for (int v = 0; v < poly.vertCount; ++v) {
+                const int vn = (v + 1) % poly.vertCount;
+                const float* pA = &tile->verts[poly.verts[v] * 3];
+                const float* pB = &tile->verts[poly.verts[vn] * 3];
+                edgeVerts.push_back({pA[0], pA[1] + kEdgeLiftY, pA[2]});
+                edgeVerts.push_back({pB[0], pB[1] + kEdgeLiftY, pB[2]});
+            }
+
+            // Use Recast detail triangles when available so surface heights match slopes/floors accurately
+            bool emittedDetail = false;
+            if (tile->detailMeshes && tile->detailTris && i < tile->header->detailMeshCount) {
+                const dtPolyDetail& pd = tile->detailMeshes[i];
+                if (pd.triCount > 0) {
+                    emittedDetail = true;
+                    auto getDetailVert = [&](unsigned int idx) -> glm::vec3 {
+                        if (idx < poly.vertCount) {
+                            const float* pt = &tile->verts[poly.verts[idx] * 3];
+                            return {pt[0], pt[1] + kFillLiftY, pt[2]};
+                        }
+                        const unsigned int dIdx = pd.vertBase + (idx - poly.vertCount);
+                        if (tile->detailVerts && static_cast<int>(dIdx) < tile->header->detailVertCount) {
+                            const float* pt = &tile->detailVerts[dIdx * 3];
+                            return {pt[0], pt[1] + kFillLiftY, pt[2]};
+                        }
+                        const float* pt = &tile->verts[poly.verts[0] * 3];
+                        return {pt[0], pt[1] + kFillLiftY, pt[2]};
+                    };
+
+                    for (int t = 0; t < pd.triCount; ++t) {
+                        const unsigned char* tri = &tile->detailTris[(pd.triBase + t) * 4];
+                        const glm::vec3 p0 = getDetailVert(tri[0]);
+                        const glm::vec3 p1 = getDetailVert(tri[1]);
+                        const glm::vec3 p2 = getDetailVert(tri[2]);
+                        bMin = glm::min(bMin, glm::min(p0, glm::min(p1, p2)));
+                        bMax = glm::max(bMax, glm::max(p0, glm::max(p1, p2)));
+
+                        const uint32_t base = static_cast<uint32_t>(vertices.size());
+                        vertices.push_back({p0, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f}});
+                        vertices.push_back({p1, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f}});
+                        vertices.push_back({p2, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f}});
+                        const glm::vec3 n = glm::cross(p1 - p0, p2 - p0);
+                        if (n.y >= 0.0f) {
+                            indices.push_back(base);
+                            indices.push_back(base + 1);
+                            indices.push_back(base + 2);
+                        } else {
+                            indices.push_back(base);
+                            indices.push_back(base + 2);
+                            indices.push_back(base + 1);
+                        }
+                    }
+                }
+            }
+
+            if (!emittedDetail) {
+                const uint32_t base = static_cast<uint32_t>(vertices.size());
+                for (int v = 0; v < poly.vertCount; ++v) {
+                    const float* pt = &tile->verts[poly.verts[v] * 3];
+                    const glm::vec3 wp{pt[0], pt[1] + kFillLiftY, pt[2]};
+                    bMin = glm::min(bMin, wp);
+                    bMax = glm::max(bMax, wp);
+                    vertices.push_back({wp, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f}});
+                }
+                const glm::vec3 p0 = vertices[base].position;
+                for (int v = 1; v + 1 < poly.vertCount; ++v) {
+                    const uint32_t i1 = base + static_cast<uint32_t>(v);
+                    const uint32_t i2 = base + static_cast<uint32_t>(v + 1);
+                    const glm::vec3 n = glm::cross(vertices[i1].position - p0, vertices[i2].position - p0);
+                    if (n.y >= 0.0f) {
+                        indices.push_back(base);
+                        indices.push_back(i1);
+                        indices.push_back(i2);
+                    } else {
+                        indices.push_back(base);
+                        indices.push_back(i2);
+                        indices.push_back(i1);
+                    }
+                }
+            }
         }
     }
 
     if (!vertices.empty() && !indices.empty()) {
-        const uint8_t px[4] = {45, 200, 255, 255};
+        m_debugCenter = (bMin + bMax) * 0.5f;
+        m_debugRadius = std::max(glm::length(bMax - bMin) * 0.5f, 1.0f);
+        const uint8_t px[4] = {45, 220, 255, 255};
         m_debugTex.CreateRGBA8(1, 1, px, false);
         m_debugMesh.Create(vertices, indices);
+    }
+
+    if (!edgeVerts.empty()) {
+        glGenVertexArrays(1, &m_debugEdgeVao);
+        glGenBuffers(1, &m_debugEdgeVbo);
+        glBindVertexArray(m_debugEdgeVao);
+        glBindBuffer(GL_ARRAY_BUFFER, m_debugEdgeVbo);
+        glBufferData(GL_ARRAY_BUFFER,
+                     static_cast<GLsizeiptr>(edgeVerts.size() * sizeof(glm::vec3)),
+                     edgeVerts.data(),
+                     GL_STATIC_DRAW);
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), nullptr);
+        glBindVertexArray(0);
+        m_debugEdgeVertCount = static_cast<int>(edgeVerts.size());
     }
 }
 
@@ -384,14 +675,22 @@ bool NavMesh::FindRandomPointAround(const glm::vec3& origin, float radius, glm::
 }
 
 void NavMesh::SubmitDebugOverlay(renderer::ForwardRenderer& renderer) const {
-    if (!IsBuilt() || m_polyCount <= 0) return;
+    if (!HasDebugOverlay()) return;
+    const float worldBoundsRadiusFromOrigin = glm::length(m_debugCenter) + m_debugRadius + 10.0f;
     renderer.Submit({
         .mesh = &m_debugMesh,
         .texture = &m_debugTex,
         .model = glm::mat4(1.0f),
-        .tint = {0.20f, 0.78f, 1.0f, 1.0f},
-        .boundingRadius = 100.0f
+        .tint = {0.20f, 0.85f, 1.0f, 0.40f},
+        .boundingRadius = worldBoundsRadiusFromOrigin
     });
+}
+
+void NavMesh::DrawDebugEdges() const {
+    if (!HasDebugEdges()) return;
+    glBindVertexArray(m_debugEdgeVao);
+    glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(m_debugEdgeVertCount));
+    glBindVertexArray(0);
 }
 
 } // namespace fps::nav

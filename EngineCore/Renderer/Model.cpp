@@ -258,6 +258,8 @@ bool Model::LoadFromFile(const std::string& path, const std::string& textureSear
         }
         gpuSub.aabbMin = sub.vertices.empty() ? glm::vec3{0.0f} : bMin;
         gpuSub.aabbMax = sub.vertices.empty() ? glm::vec3{0.0f} : bMax;
+        gpuSub.hasUv2 = sub.hasUv2;
+        gpuSub.cpuVertices = sub.vertices;
         gpuSub.collisionIndices = sub.indices;
         gpuSub.baseColor = sub.baseColor;
         if (!sub.embeddedTextureBytes.empty()) {
@@ -340,10 +342,54 @@ bool Model::LoadFromFile(const std::string& path, const std::string& textureSear
         node.subMeshIndices = std::move(remapped);
     }
 
-    // Auto-detect Blender LOD groups (*_LOD0, *_LOD1, *_LOD2) and collider nodes (COL_*, *_COL, UCX_*, UBX_*)
+    // Auto-detect Blender LOD groups (*_LOD0, *_LOD1, *_LOD2) and collider nodes (COL_*, *_COL, UCX_*, *_UCX, UBX_*, *_UBX)
     auto toLowerCopy = [](std::string s) {
         std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
         return s;
+    };
+    // Token-aware case-insensitive collider matcher supporting both prefixes & suffixes:
+    //   Box:  UBX_*, UBX-*, UBX.*, *_UBX, *_UBX_01, *_UBX.001, UBX
+    //   Mesh: COL_*, COL-*, COL.*, *_COL, *_COL_01, *_COL.001, COL, UCX_*, *_UCX, ...
+    auto matchColliderTag = [&](const std::string& rawName, bool& outIsBox) -> bool {
+        const std::string low = toLowerCopy(rawName);
+        if (low.empty()) return false;
+        std::vector<std::string> tokens;
+        size_t pos = 0;
+        while (pos < low.size()) {
+            while (pos < low.size() && (low[pos] == '_' || low[pos] == '-' || low[pos] == '.' || low[pos] == ' ')) {
+                ++pos;
+            }
+            const size_t start = pos;
+            while (pos < low.size() && low[pos] != '_' && low[pos] != '-' && low[pos] != '.' && low[pos] != ' ') {
+                ++pos;
+            }
+            if (pos > start) {
+                tokens.push_back(low.substr(start, pos - start));
+            }
+        }
+        if (tokens.empty()) return false;
+        auto isAllDigits = [](const std::string& t) {
+            for (char c : t) {
+                if (!std::isdigit(static_cast<unsigned char>(c))) return false;
+            }
+            return !t.empty();
+        };
+        // Strip trailing pure-numeric tokens (e.g. .001, _01, _02)
+        size_t lastIdx = tokens.size();
+        while (lastIdx > 1 && isAllDigits(tokens[lastIdx - 1])) {
+            --lastIdx;
+        }
+        const std::string& firstTok = tokens[0];
+        const std::string& lastTok = tokens[lastIdx - 1];
+        if (firstTok == "ubx" || lastTok == "ubx") {
+            outIsBox = true;
+            return true;
+        }
+        if (firstTok == "col" || lastTok == "col" || firstTok == "ucx" || lastTok == "ucx") {
+            outIsBox = false;
+            return true;
+        }
+        return false;
     };
     auto parseLodTag = [&](const std::string& name, std::string& outBase) -> int {
         const std::string low = toLowerCopy(name);
@@ -357,10 +403,21 @@ bool Model::LoadFromFile(const std::string& path, const std::string& textureSear
 
     std::unordered_map<std::string, int> lodGroupMaxTier;
     for (auto& node : m_nodes) {
-        const std::string low = toLowerCopy(node.name);
-        if (low.rfind("col_", 0) == 0 || low.rfind("ucx_", 0) == 0 || low.rfind("ubx_", 0) == 0 ||
-            (low.size() >= 4 && low.compare(low.size() - 4, 4, "_col") == 0)) {
+        bool isBox = false;
+        bool isCol = matchColliderTag(node.name, isBox);
+        if (!isCol) {
+            for (int subIdx : node.subMeshIndices) {
+                if (subIdx >= 0 && subIdx < static_cast<int>(m_subMeshes.size())) {
+                    if (matchColliderTag(m_subMeshes[subIdx].name, isBox)) {
+                        isCol = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (isCol) {
             node.isColliderNode = true;
+            node.isBoxColliderNode = isBox;
         }
         std::string base;
         const int tier = parseLodTag(node.name, base);
@@ -370,6 +427,22 @@ bool Model::LoadFromFile(const std::string& path, const std::string& textureSear
             if (it == lodGroupMaxTier.end() || tier > it->second) {
                 lodGroupMaxTier[base] = tier;
             }
+        }
+    }
+
+    // Propagate collider flags from any ancestor regardless of node ordering
+    for (size_t ni = 0; ni < m_nodes.size(); ++ni) {
+        int cur = m_nodes[ni].parentIndex;
+        int guard = 0;
+        while (cur >= 0 && cur < static_cast<int>(m_nodes.size()) && guard++ < 64) {
+            if (m_nodes[cur].isColliderNode) {
+                m_nodes[ni].isColliderNode = true;
+                if (m_nodes[cur].isBoxColliderNode) {
+                    m_nodes[ni].isBoxColliderNode = true;
+                }
+                break;
+            }
+            cur = m_nodes[cur].parentIndex;
         }
     }
 
@@ -404,6 +477,9 @@ bool Model::LoadFromFile(const std::string& path, const std::string& textureSear
             }
             if (parent.isColliderNode) {
                 node.isColliderNode = true;
+                if (parent.isBoxColliderNode) {
+                    node.isBoxColliderNode = true;
+                }
             }
         }
     }
@@ -424,8 +500,6 @@ bool Model::ExtractAllMaterials(const std::string& outMaterialsDir,
 
     std::error_code ec;
     const fs::path outDir(outMaterialsDir);
-    fs::create_directories(outDir, ec);
-
     const fs::path rootPath(projectRoot);
     auto toProjectRel = [&](const std::string& p) -> std::string {
         if (p.empty() || p == "<embedded>") return "";
@@ -439,12 +513,67 @@ bool Model::ExtractAllMaterials(const std::string& outMaterialsDir,
         return fs::path(p).generic_string();
     };
 
+    auto toLowerCopy = [](std::string s) {
+        std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        });
+        return s;
+    };
+
+    // Scan existing shared material library (Assets/Materials/) so shared materials across multiple glTFs
+    // reuse the SAME .mat.json instead of creating duplicates in per-model folders!
+    std::unordered_map<std::string, std::string> existingByStem;
+    fs::path sharedMatRoot = !rootPath.empty() ? (rootPath / "Assets" / "Materials") : outDir.parent_path();
+    if (!fs::exists(sharedMatRoot, ec) || !fs::is_directory(sharedMatRoot, ec)) {
+        sharedMatRoot = outDir.parent_path();
+    }
+    if (!sharedMatRoot.empty() && fs::exists(sharedMatRoot, ec) && fs::is_directory(sharedMatRoot, ec)) {
+        try {
+            std::error_code iterEc;
+            fs::recursive_directory_iterator it(sharedMatRoot, fs::directory_options::skip_permission_denied, iterEc);
+            fs::recursive_directory_iterator end;
+            while (!iterEc && it != end) {
+                std::error_code entryEc;
+                if (it->is_regular_file(entryEc) && !entryEc) {
+                    const std::string fname = it->path().filename().string();
+                    const std::string fnameLow = toLowerCopy(fname);
+                    const std::string suffix = ".mat.json";
+                    if (fnameLow.size() > suffix.size() &&
+                        fnameLow.compare(fnameLow.size() - suffix.size(), suffix.size(), suffix) == 0) {
+                        const std::string stemKey = toLowerCopy(SanitizeFilename(fname.substr(0, fname.size() - suffix.size())));
+                        const std::string relPath = toProjectRel(it->path().generic_string());
+                        auto mit = existingByStem.find(stemKey);
+                        if (mit == existingByStem.end() ||
+                            relPath.size() < mit->second.size() ||
+                            (relPath.size() == mit->second.size() && relPath < mit->second)) {
+                            existingByStem[stemKey] = relPath;
+                        }
+                    }
+                }
+                it.increment(iterEc);
+            }
+        } catch (const std::exception& ex) {
+            FPS_LOG_WARN("ExtractAllMaterials scan warning in '%s': %s", sharedMatRoot.generic_string().c_str(), ex.what());
+        }
+    }
+
     outMaterialPaths.resize(m_materials.size());
     int savedCount = 0;
+    int reusedCount = 0;
 
     for (size_t i = 0; i < m_materials.size(); ++i) {
         const ModelMaterialSlot& slot = m_materials[i];
         const std::string safeName = SanitizeFilename(slot.name);
+        const std::string stemKey = toLowerCopy(safeName);
+
+        // Reuse existing library material of the same name if already present
+        if (auto it = existingByStem.find(stemKey); it != existingByStem.end()) {
+            outMaterialPaths[i] = it->second;
+            ++reusedCount;
+            continue;
+        }
+
+        fs::create_directories(outDir, ec);
 
         MaterialAsset mat;
         mat.id = safeName;
@@ -473,14 +602,16 @@ bool Model::ExtractAllMaterials(const std::string& outMaterialsDir,
 
         const fs::path matOutPath = outDir / (safeName + ".mat.json");
         if (SaveMaterialJson(matOutPath.generic_string(), mat)) {
-            outMaterialPaths[i] = toProjectRel(matOutPath.generic_string());
+            const std::string rel = toProjectRel(matOutPath.generic_string());
+            outMaterialPaths[i] = rel;
+            existingByStem[stemKey] = rel;
             ++savedCount;
         }
     }
 
-    FPS_LOG_INFO("Extracted %d / %zu materials from '%s' into '%s'",
-                 savedCount, m_materials.size(), m_sourcePath.c_str(), outMaterialsDir.c_str());
-    return savedCount > 0;
+    FPS_LOG_INFO("Materials for '%s': reused %d existing, created %d new (of %zu slots)",
+                 m_sourcePath.c_str(), reusedCount, savedCount, m_materials.size());
+    return (savedCount + reusedCount) > 0;
 }
 
 void Model::Destroy() {

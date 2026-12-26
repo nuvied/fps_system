@@ -12,6 +12,7 @@ public:
     void SetYawPitch(float yawRadians, float pitchRadians);
     void AddLookDelta(float deltaYaw, float deltaPitch);
     void SetRecoilOffset(const glm::vec2& recoilYawPitchRad) { m_recoilOffset = recoilYawPitchRad; }
+    void SetRollOffset(float rollRadians) { m_rollOffset = rollRadians; }
 
     void SetPerspective(float fovYDegrees, float aspect, float nearPlane, float farPlane);
     void SetFov(float fovYDegrees) { m_fovYDegrees = fovYDegrees; }
@@ -35,6 +36,7 @@ private:
     float m_yaw = 0.0f;    // radians, 0 looks along -Z
     float m_pitch = 0.0f;  // radians, clamped to +/-89 deg
     glm::vec2 m_recoilOffset{0.0f, 0.0f}; // x = yaw rad, y = pitch rad
+    float m_rollOffset = 0.0f;            // radians, camera roll tilt (hit flinch / melee shake)
 
     float m_fovYDegrees = 75.0f;
     float m_aspect = 16.0f / 9.0f;

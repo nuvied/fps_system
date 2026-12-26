@@ -44,7 +44,20 @@ enum class UIBinding : uint8_t {
     TouchJump,
     TouchSwitch,
     TouchAutoFire,
-    TouchJoystick
+    TouchJoystick,
+    MenuPlay,
+    MenuQuit,
+    TouchInteract,
+    HudShieldBar,
+    HudGrenadeBadge,
+    HudMissionObjective,
+    HudRadar,
+    HudCompass,
+    HudInteractPrompt,
+    HudGameModeBanner,
+    HudAlertBanner,
+    HudRadioComms,
+    HudKillFeed
 };
 
 inline const char* GetUIElementTypeName(UIElementType t) {
@@ -75,6 +88,19 @@ inline const char* GetUIBindingName(UIBinding b) {
         case UIBinding::TouchSwitch:      return "TouchSwitch";
         case UIBinding::TouchAutoFire:    return "TouchAutoFire";
         case UIBinding::TouchJoystick:    return "TouchJoystick";
+        case UIBinding::MenuPlay:            return "MenuPlay";
+        case UIBinding::MenuQuit:            return "MenuQuit";
+        case UIBinding::TouchInteract:       return "TouchInteract";
+        case UIBinding::HudShieldBar:        return "HudShieldBar";
+        case UIBinding::HudGrenadeBadge:     return "HudGrenadeBadge";
+        case UIBinding::HudMissionObjective: return "HudMissionObjective";
+        case UIBinding::HudRadar:            return "HudRadar";
+        case UIBinding::HudCompass:          return "HudCompass";
+        case UIBinding::HudInteractPrompt:   return "HudInteractPrompt";
+        case UIBinding::HudGameModeBanner:   return "HudGameModeBanner";
+        case UIBinding::HudAlertBanner:      return "HudAlertBanner";
+        case UIBinding::HudRadioComms:       return "HudRadioComms";
+        case UIBinding::HudKillFeed:         return "HudKillFeed";
     }
     return "None";
 }
@@ -194,6 +220,10 @@ UISubQuad ComputeFilledQuad(const UIRect& dst,
 bool ClipSubQuadToRect(UISubQuad& quad, const UIRect& clipRect);
 
 UILayout CreateDefaultHudLayout();
+UILayout CreateDefaultMainMenuLayout();
+const UIElement* FindElementByBinding(const UILayout& layout, UIBinding binding);
+int EnsureDefaultHudWidgets(UILayout& layout);
+UIBinding HitTestLayout(const UILayout& layout, float clickX, float clickY, float screenW, float screenH);
 
 bool SaveUILayoutJson(const std::string& path, const UILayout& layout);
 bool LoadUILayoutJson(const std::string& path, UILayout& outLayout);

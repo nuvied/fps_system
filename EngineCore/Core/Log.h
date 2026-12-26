@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdarg>
+#include <string>
 
 namespace fps::core {
 
@@ -10,6 +11,11 @@ enum class LogLevel {
     Error
 };
 
+void InitLogFile(const std::string& filePath);
+void ShutdownLogFile();
+void FlushLogFile();
+std::string GetLogFilePath();
+void LogRaw(const std::string& text);
 void LogMessage(LogLevel level, const char* fmt, ...);
 
 } // namespace fps::core

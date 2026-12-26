@@ -79,6 +79,10 @@ bool SkinnedMesh::Create(const std::vector<assets::SkinnedVertex>& vertices, con
     glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, sizeof(assets::SkinnedVertex),
                           reinterpret_cast<void*>(offsetof(assets::SkinnedVertex, boneWeights)));
 
+    glEnableVertexAttribArray(5);
+    glVertexAttribPointer(5, 2, GL_FLOAT, GL_FALSE, sizeof(assets::SkinnedVertex),
+                          reinterpret_cast<void*>(offsetof(assets::SkinnedVertex, uv2)));
+
     glBindVertexArray(0);
 
     m_indexCount = static_cast<uint32_t>(indices.size());
@@ -99,6 +103,7 @@ void SkinnedMesh::Destroy() {
         m_vao = 0;
     }
     m_indexCount = 0;
+    m_instAttribsEnabled = false;
 }
 
 void SkinnedMesh::Draw() const {
@@ -106,7 +111,44 @@ void SkinnedMesh::Draw() const {
         return;
     }
     glBindVertexArray(m_vao);
+    if (m_instAttribsEnabled) {
+        for (uint32_t loc = 6u; loc <= 11u; ++loc) {
+            glVertexAttribDivisor(loc, 0);
+            glDisableVertexAttribArray(loc);
+        }
+        m_instAttribsEnabled = false;
+    }
     glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(m_indexCount), GL_UNSIGNED_INT, nullptr);
+    glBindVertexArray(0);
+}
+
+void SkinnedMesh::DrawInstanced(uint32_t instanceVbo, uint32_t instanceCount, uint32_t stride, size_t baseOffsetBytes) const {
+    if (m_vao == 0 || m_indexCount == 0 || instanceVbo == 0 || instanceCount == 0) {
+        return;
+    }
+    glBindVertexArray(m_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, instanceVbo);
+    const GLsizei s = static_cast<GLsizei>(stride);
+    const uintptr_t base = static_cast<uintptr_t>(baseOffsetBytes);
+    // Locations 6, 7, 8, 9: per-instance mat4 model; 10: vec4 tint; 11: vec4 lightmapST
+    if (!m_instAttribsEnabled) {
+        for (uint32_t loc = 6u; loc <= 11u; ++loc) {
+            glEnableVertexAttribArray(loc);
+            glVertexAttribDivisor(loc, 1);
+        }
+        m_instAttribsEnabled = true;
+    }
+    for (uint32_t col = 0; col < 4; ++col) {
+        glVertexAttribPointer(6u + col, 4, GL_FLOAT, GL_FALSE, s, reinterpret_cast<void*>(base + static_cast<uintptr_t>(col * 16u)));
+    }
+    glVertexAttribPointer(10, 4, GL_FLOAT, GL_FALSE, s, reinterpret_cast<void*>(base + static_cast<uintptr_t>(64u)));
+    glVertexAttribPointer(11, 4, GL_FLOAT, GL_FALSE, s, reinterpret_cast<void*>(base + static_cast<uintptr_t>(80u)));
+
+    glDrawElementsInstanced(GL_TRIANGLES,
+                            static_cast<GLsizei>(m_indexCount),
+                            GL_UNSIGNED_INT,
+                            nullptr,
+                            static_cast<GLsizei>(instanceCount));
     glBindVertexArray(0);
 }
 

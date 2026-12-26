@@ -24,6 +24,7 @@ extern PFNGLBUFFERSUBDATAPROC BufferSubData;
 extern PFNGLDELETEBUFFERSPROC DeleteBuffers;
 
 extern PFNGLENABLEVERTEXATTRIBARRAYPROC EnableVertexAttribArray;
+extern PFNGLDISABLEVERTEXATTRIBARRAYPROC DisableVertexAttribArray;
 extern PFNGLVERTEXATTRIBPOINTERPROC VertexAttribPointer;
 extern PFNGLVERTEXATTRIBIPOINTERPROC VertexAttribIPointer;
 extern PFNGLVERTEXATTRIBDIVISORPROC VertexAttribDivisor;
@@ -47,6 +48,9 @@ extern PFNGLDELETEPROGRAMPROC DeleteProgram;
 extern PFNGLUSEPROGRAMPROC UseProgram;
 
 extern PFNGLGETUNIFORMLOCATIONPROC GetUniformLocation;
+extern PFNGLGETUNIFORMBLOCKINDEXPROC GetUniformBlockIndex;
+extern PFNGLUNIFORMBLOCKBINDINGPROC UniformBlockBinding;
+extern PFNGLBINDBUFFERBASEPROC BindBufferBase;
 extern PFNGLUNIFORM1IPROC Uniform1i;
 extern PFNGLUNIFORM1FPROC Uniform1f;
 extern PFNGLUNIFORM3FVPROC Uniform3fv;
@@ -66,6 +70,7 @@ extern PFNGLDELETERENDERBUFFERSPROC DeleteRenderbuffers;
 extern PFNGLRENDERBUFFERSTORAGEPROC RenderbufferStorage;
 extern PFNGLFRAMEBUFFERRENDERBUFFERPROC FramebufferRenderbuffer;
 extern PFNGLCHECKFRAMEBUFFERSTATUSPROC CheckFramebufferStatus;
+extern PFNGLBLITFRAMEBUFFERPROC BlitFramebuffer;
 } // namespace gl
 #endif
 
@@ -81,6 +86,7 @@ extern PFNGLCHECKFRAMEBUFFERSTATUSPROC CheckFramebufferStatus;
 #define glBufferSubData          ::fps::renderer::gl::BufferSubData
 #define glDeleteBuffers          ::fps::renderer::gl::DeleteBuffers
 #define glEnableVertexAttribArray ::fps::renderer::gl::EnableVertexAttribArray
+#define glDisableVertexAttribArray ::fps::renderer::gl::DisableVertexAttribArray
 #define glVertexAttribPointer    ::fps::renderer::gl::VertexAttribPointer
 #define glVertexAttribIPointer   ::fps::renderer::gl::VertexAttribIPointer
 #define glVertexAttribDivisor    ::fps::renderer::gl::VertexAttribDivisor
@@ -101,6 +107,9 @@ extern PFNGLCHECKFRAMEBUFFERSTATUSPROC CheckFramebufferStatus;
 #define glDeleteProgram          ::fps::renderer::gl::DeleteProgram
 #define glUseProgram             ::fps::renderer::gl::UseProgram
 #define glGetUniformLocation     ::fps::renderer::gl::GetUniformLocation
+#define glGetUniformBlockIndex   ::fps::renderer::gl::GetUniformBlockIndex
+#define glUniformBlockBinding    ::fps::renderer::gl::UniformBlockBinding
+#define glBindBufferBase         ::fps::renderer::gl::BindBufferBase
 #define glUniform1i              ::fps::renderer::gl::Uniform1i
 #define glUniform1f              ::fps::renderer::gl::Uniform1f
 #define glUniform3fv             ::fps::renderer::gl::Uniform3fv
@@ -118,4 +127,5 @@ extern PFNGLCHECKFRAMEBUFFERSTATUSPROC CheckFramebufferStatus;
 #define glRenderbufferStorage    ::fps::renderer::gl::RenderbufferStorage
 #define glFramebufferRenderbuffer ::fps::renderer::gl::FramebufferRenderbuffer
 #define glCheckFramebufferStatus ::fps::renderer::gl::CheckFramebufferStatus
+#define glBlitFramebuffer        ::fps::renderer::gl::BlitFramebuffer
 #endif

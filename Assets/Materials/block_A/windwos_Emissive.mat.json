@@ -9,17 +9,19 @@
     1.0
   ],
   "emissive_color": [
-    0.0,
-    0.0,
-    0.0
+    0.8725489974021912,
+    0.8725489974021912,
+    0.8725489974021912
   ],
-  "emissive_path": "",
+  "emissive_path": "Assets/Textures/Env_texture/WindowPageEmissive.jpg.jpg",
   "id": "windwos_Emissive",
   "metallic": 0.0,
   "name": "windwos Emissive",
   "normal_path": "",
   "orm_path": "",
   "roughness": 1.0,
+  "shading_model": 0,
+  "surface_type": 0,
   "uv_tiling": [
     1.0,
     1.0

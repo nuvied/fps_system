@@ -11,7 +11,9 @@ namespace {
 
 uint32_t CompileStage(GLenum type, const char* body, const char* label) {
 #if defined(FPS_USE_GLES3)
-    const std::string header = "#version 300 es\nprecision highp float;\n";
+    const std::string header = (type == GL_FRAGMENT_SHADER)
+        ? "#version 300 es\nprecision mediump float;\nprecision mediump int;\n"
+        : "#version 300 es\nprecision highp float;\nprecision highp int;\n";
 #else
     const std::string header = "#version 330 core\n";
 #endif
@@ -88,6 +90,14 @@ void Shader::Bind() const {
 
 int32_t Shader::GetUniformLocation(const char* name) const {
     return glGetUniformLocation(m_program, name);
+}
+
+void Shader::BindUniformBlock(const char* blockName, uint32_t bindingPoint) const {
+    if (m_program == 0 || !blockName) return;
+    const GLuint idx = glGetUniformBlockIndex(m_program, blockName);
+    if (idx != GL_INVALID_INDEX) {
+        glUniformBlockBinding(m_program, idx, bindingPoint);
+    }
 }
 
 void Shader::SetInt(int32_t loc, int value) const {

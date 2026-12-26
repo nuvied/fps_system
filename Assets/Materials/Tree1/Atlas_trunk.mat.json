@@ -1,0 +1,33 @@
+{
+  "albedo_path": "Assets/Materials/Tree1/Atlas_trunk_albedo.png",
+  "alpha_cutoff": 0.5,
+  "alpha_mode": 0,
+  "base_color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "emissive_color": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emissive_path": "",
+  "foliage_unlit": false,
+  "foliage_uv_darkness": 0.44999998807907104,
+  "foliage_uv_gradient": false,
+  "foliage_uv_gradient_invert": false,
+  "id": "Atlas_trunk",
+  "metallic": 0.0,
+  "name": "Atlas_trunk",
+  "normal_path": "",
+  "orm_path": "",
+  "roughness": 0.6499999761581421,
+  "shading_model": 1,
+  "surface_type": 3,
+  "uv_tiling": [
+    1.0,
+    1.0
+  ]
+}

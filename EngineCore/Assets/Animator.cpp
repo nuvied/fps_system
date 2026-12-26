@@ -16,6 +16,10 @@ void Animator::SetSkeleton(const Skeleton* skeleton) {
     m_prevClipIndex = -1;
     m_currentTime = 0.0f;
     m_prevTime = 0.0f;
+    m_rangeStart = 0.0f;
+    m_rangeEnd = 0.0f;
+    m_prevRangeStart = 0.0f;
+    m_prevRangeEnd = 0.0f;
     m_fadeTimer = 0.0f;
     m_fadeDuration = 0.0f;
     m_finalMatrices.fill(glm::mat4(1.0f));
@@ -32,37 +36,67 @@ void Animator::SetSkeleton(const Skeleton* skeleton) {
 }
 
 void Animator::Play(int clipIndex, bool loop) {
+    PlayRange(clipIndex, 0.0f, 0.0f, loop);
+}
+
+void Animator::PlayRange(int clipIndex, float startSec, float endSec, bool loop) {
     if (!m_skeleton || m_skeleton->clips.empty()) {
         m_clipIndex = 0;
         return;
     }
     m_clipIndex = std::clamp(clipIndex, 0, static_cast<int>(m_skeleton->clips.size()) - 1);
+    const float clipDur = m_skeleton->clips[m_clipIndex].duration;
     m_prevClipIndex = -1;
     m_fadeDuration = 0.0f;
     m_fadeTimer = 0.0f;
     m_loop = loop;
-    m_currentTime = 0.0f;
+    if (endSec > startSec + 0.0001f) {
+        m_rangeStart = std::clamp(startSec, 0.0f, clipDur);
+        m_rangeEnd = std::clamp(endSec, m_rangeStart, clipDur);
+    } else {
+        m_rangeStart = 0.0f;
+        m_rangeEnd = clipDur;
+    }
+    m_currentTime = m_rangeStart;
     m_playing = true;
     Update(0.0f);
 }
 
 void Animator::CrossFade(int clipIndex, float fadeDurationSec, bool loop) {
+    CrossFadeRange(clipIndex, 0.0f, 0.0f, fadeDurationSec, loop);
+}
+
+void Animator::CrossFadeRange(int clipIndex, float startSec, float endSec, float fadeDurationSec, bool loop) {
     if (!m_skeleton || m_skeleton->clips.empty()) {
         return;
     }
     const int clamped = std::clamp(clipIndex, 0, static_cast<int>(m_skeleton->clips.size()) - 1);
-    if (clamped == m_clipIndex && m_fadeDuration <= 0.0f) {
+    const float clipDur = m_skeleton->clips[clamped].duration;
+    float newStart = 0.0f;
+    float newEnd = clipDur;
+    if (endSec > startSec + 0.0001f) {
+        newStart = std::clamp(startSec, 0.0f, clipDur);
+        newEnd = std::clamp(endSec, newStart, clipDur);
+    }
+    if (clamped == m_clipIndex &&
+        std::fabs(newStart - m_rangeStart) < 0.001f &&
+        std::fabs(newEnd - m_rangeEnd) < 0.001f &&
+        m_fadeDuration <= 0.0f) {
         return;
     }
     if (fadeDurationSec <= 0.001f) {
-        Play(clamped, loop);
+        PlayRange(clamped, startSec, endSec, loop);
         return;
     }
 
     m_prevClipIndex = m_clipIndex;
     m_prevTime = m_currentTime;
+    m_prevRangeStart = m_rangeStart;
+    m_prevRangeEnd = m_rangeEnd;
     m_clipIndex = clamped;
-    m_currentTime = 0.0f;
+    m_rangeStart = newStart;
+    m_rangeEnd = newEnd;
+    m_currentTime = m_rangeStart;
     m_fadeDuration = fadeDurationSec;
     m_fadeTimer = 0.0f;
     m_loop = loop;
@@ -85,26 +119,29 @@ void Animator::Update(float dt) {
         return;
     }
 
-    auto advanceTime = [&](int clipIdx, float curT) -> float {
+    auto advanceTime = [&](int clipIdx, float curT, float rStart, float rEnd) -> float {
         if (clipIdx < 0 || clipIdx >= static_cast<int>(m_skeleton->clips.size())) return 0.0f;
-        const float dur = m_skeleton->clips[clipIdx].duration;
-        if (!m_playing || dur <= 0.0001f) return curT;
-        float next = curT + dt * m_speed;
+        const float clipDur = m_skeleton->clips[clipIdx].duration;
+        const float lo = (rEnd > rStart + 0.0001f) ? std::clamp(rStart, 0.0f, clipDur) : 0.0f;
+        const float hi = (rEnd > rStart + 0.0001f) ? std::clamp(rEnd, lo, clipDur) : clipDur;
+        const float span = hi - lo;
+        if (!m_playing || span <= 0.0001f) return std::clamp(curT, lo, hi);
+        float rel = (curT - lo) + dt * m_speed;
         if (m_loop) {
-            next = std::fmod(next, dur);
-            if (next < 0.0f) next += dur;
+            rel = std::fmod(rel, span);
+            if (rel < 0.0f) rel += span;
         } else {
-            next = std::clamp(next, 0.0f, dur);
+            rel = std::clamp(rel, 0.0f, span);
         }
-        return next;
+        return lo + rel;
     };
 
-    m_currentTime = advanceTime(m_clipIndex, m_currentTime);
+    m_currentTime = advanceTime(m_clipIndex, m_currentTime, m_rangeStart, m_rangeEnd);
     AnimationBlender::SampleClipPose(*m_skeleton, m_clipIndex, m_currentTime, m_poseB);
 
     if (m_prevClipIndex >= 0 && m_fadeDuration > 0.0001f && m_fadeTimer < m_fadeDuration) {
         m_fadeTimer = std::min(m_fadeDuration, m_fadeTimer + dt);
-        m_prevTime = advanceTime(m_prevClipIndex, m_prevTime);
+        m_prevTime = advanceTime(m_prevClipIndex, m_prevTime, m_prevRangeStart, m_prevRangeEnd);
         AnimationBlender::SampleClipPose(*m_skeleton, m_prevClipIndex, m_prevTime, m_poseA);
         const float alpha = std::clamp(m_fadeTimer / m_fadeDuration, 0.0f, 1.0f);
         AnimationBlender::BlendPoses(m_poseA, m_poseB, alpha, m_finalPose);

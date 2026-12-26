@@ -1,0 +1,64 @@
+{
+  "attachments": [
+    {
+      "id": "red_dot",
+      "name": "Reflex Red Dot",
+      "slot": "optic",
+      "damage_mult": 1.0,
+      "ads_fov_offset": -6.0,
+      "ads_time_mult": 0.90,
+      "recoil_pitch_mult": 1.0,
+      "recoil_yaw_mult": 1.0,
+      "hip_spread_mult": 1.0,
+      "ads_spread_mult": 0.80,
+      "mag_size_bonus": 0,
+      "reload_time_mult": 1.0,
+      "child_socket": "Optic_RedDot"
+    },
+    {
+      "id": "compensator",
+      "name": "Muzzle Compensator",
+      "slot": "muzzle",
+      "damage_mult": 1.0,
+      "ads_fov_offset": 0.0,
+      "ads_time_mult": 1.0,
+      "recoil_pitch_mult": 0.82,
+      "recoil_yaw_mult": 0.85,
+      "hip_spread_mult": 1.0,
+      "ads_spread_mult": 1.0,
+      "mag_size_bonus": 0,
+      "reload_time_mult": 1.0,
+      "child_socket": "Muzzle_Comp"
+    },
+    {
+      "id": "vertical_grip",
+      "name": "Vertical Foregrip",
+      "slot": "grip",
+      "damage_mult": 1.0,
+      "ads_fov_offset": 0.0,
+      "ads_time_mult": 0.94,
+      "recoil_pitch_mult": 0.86,
+      "recoil_yaw_mult": 1.0,
+      "hip_spread_mult": 0.82,
+      "ads_spread_mult": 1.0,
+      "mag_size_bonus": 0,
+      "reload_time_mult": 1.0,
+      "child_socket": "Grip_Vertical"
+    },
+    {
+      "id": "extended_mag",
+      "name": "Extended Magazine",
+      "slot": "magazine",
+      "damage_mult": 1.0,
+      "ads_fov_offset": 0.0,
+      "ads_time_mult": 1.0,
+      "recoil_pitch_mult": 1.0,
+      "recoil_yaw_mult": 1.0,
+      "hip_spread_mult": 1.0,
+      "ads_spread_mult": 1.0,
+      "mag_size_bonus": 10,
+      "reload_time_mult": 1.12,
+      "child_socket": "Mag_Extended"
+    }
+  ]
+}
