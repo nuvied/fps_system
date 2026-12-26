@@ -483,7 +483,8 @@ void UIRenderer::Render(const UILayout& layout, int viewportW, int viewportH, co
             glm::vec4 bg = elem.bgColor;
             if (ctx.touchHud) {
                 if (elem.binding == UIBinding::TouchFire && ctx.touchHud->fireDown) bg.a = std::min(0.8f, bg.a + 0.30f);
-                if (elem.binding == UIBinding::TouchAds && ctx.touchHud->adsDown) bg.a = std::min(0.8f, bg.a + 0.30f);
+                if (elem.binding == UIBinding::TouchAds && ctx.touchHud->adsDown) bg = {0.22f, 0.82f, 1.0f, 0.72f};
+                if (elem.binding == UIBinding::TouchCrouch && ctx.touchHud->crouchDown) bg = {0.32f, 0.86f, 0.64f, 0.72f};
                 if (elem.binding == UIBinding::TouchAutoFire && ctx.touchHud->autoFireEnabled) bg = {0.25f, 0.88f, 0.45f, 0.55f};
             }
             if (imgTex) {
@@ -2227,6 +2228,182 @@ LevelSelectHitResult UIRenderer::HitTestLevelSelectMenu(int viewportW, int viewp
         return res;
     }
     return res;
+}
+
+void UIRenderer::RenderMultiplayerMenu(int viewportW, int viewportH, const MultiplayerMenuState& state) const {
+    if (viewportW <= 0 || viewportH <= 0) return;
+
+    const float sw = static_cast<float>(viewportW);
+    const float sh = static_cast<float>(viewportH);
+    const float sc = std::clamp(sh / 720.0f, 0.72f, 1.35f);
+
+    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    m_shader.Bind();
+    glBindVertexArray(m_vao);
+
+    DrawPixelRect(0.0f, 0.0f, sw, sh, sw, sh, {0.02f, 0.04f, 0.08f, 0.90f});
+    DrawHeaderBar(sw, sh, sc, "MULTIPLAYER // NETWORK OPS", "ENET UDP CO-OP & PVP",
+                  state.inSession ? "CONNECTED" : "LOBBY BROWSER", state.statusText ? state.statusText : "READY");
+
+    const float pad = 28.0f * sc;
+    const float topY = 74.0f * sc;
+    const float panelH = sh - topY - 76.0f * sc;
+    const float leftW = std::clamp(sw * 0.43f, 340.0f * sc, 520.0f * sc);
+    const float rightX = pad + leftW + 20.0f * sc;
+    const float rightW = std::max(300.0f * sc, sw - rightX - pad);
+
+    // Left Panel: Host / Direct Join / LAN Discovery
+    DrawTacticalFrame(pad, topY, leftW, panelH, sc, sw, sh,
+                      {0.04f, 0.08f, 0.13f, 0.88f},
+                      {0.26f, 0.74f, 0.94f, 0.58f},
+                      {0.44f, 0.92f, 1.0f, 0.95f}, 10.0f);
+    DrawBitmapText("SESSION CONNECT // LAN & IP", pad + 16.0f * sc, topY + 14.0f * sc, 1.55f * sc, sw, sh, {0.48f, 0.88f, 1.0f, 0.96f});
+
+    const float btnX = pad + 16.0f * sc;
+    const float btnW = leftW - 32.0f * sc;
+    if (!state.inSession) {
+        DrawTacticalButton(btnX, topY + 46.0f * sc, btnW, 44.0f * sc, sc, sw, sh, "[ HOST LAN / IP SERVER ]", true, true);
+        char joinBuf[80];
+        std::snprintf(joinBuf, sizeof(joinBuf), "[ JOIN DIRECT: %s:27015 ]", state.directIp ? state.directIp : "127.0.0.1");
+        DrawTacticalButton(btnX, topY + 100.0f * sc, btnW, 40.0f * sc, sc, sw, sh, joinBuf, false, false);
+    } else {
+        DrawTacticalButton(btnX, topY + 46.0f * sc, btnW, 40.0f * sc, sc, sw, sh, "[ DISCONNECT FROM SESSION ]", false, false);
+        if (state.isHost) {
+            char modeBuf[64];
+            std::snprintf(modeBuf, sizeof(modeBuf), "MODE: %s", state.modeName ? state.modeName : "PVP: TDM");
+            DrawTacticalButton(btnX, topY + 96.0f * sc, btnW, 38.0f * sc, sc, sw, sh, modeBuf, false, false);
+            char scnBuf[64];
+            std::snprintf(scnBuf, sizeof(scnBuf), "MAP: %s", state.sceneName ? state.sceneName : "CityBlocks");
+            DrawTacticalButton(btnX, topY + 142.0f * sc, btnW, 38.0f * sc, sc, sw, sh, scnBuf, false, false);
+        }
+    }
+
+    // Discovered LAN Servers List
+    const float lanY = topY + 196.0f * sc;
+    DrawBitmapText("DISCOVERED LAN SERVERS (AUTO-SCAN):", btnX, lanY, 1.35f * sc, sw, sh, {0.68f, 0.84f, 0.96f, 0.88f});
+    if (state.lanServerCount <= 0 || !state.lanServers) {
+        DrawBitmapText("SEARCHING LOCAL NETWORK ON UDP :27016...", btnX, lanY + 26.0f * sc, 1.30f * sc, sw, sh, {0.55f, 0.66f, 0.76f, 0.78f});
+    } else {
+        const int shown = std::min(state.lanServerCount, 4);
+        for (int i = 0; i < shown; ++i) {
+            const auto& srv = state.lanServers[i];
+            const float rowY = lanY + 24.0f * sc + static_cast<float>(i) * 46.0f * sc;
+            char srvLbl[128];
+            std::snprintf(srvLbl, sizeof(srvLbl), "%s | %s (%d/%d) [%s]",
+                          srv.hostName ? srv.hostName : "Host",
+                          srv.sceneName ? srv.sceneName : "Map",
+                          srv.playerCount, srv.maxPlayers,
+                          srv.ip ? srv.ip : "LAN");
+            DrawTacticalButton(btnX, rowY, btnW, 38.0f * sc, sc, sw, sh, srvLbl, false, false);
+        }
+    }
+
+    // Right Panel: Lobby Roster & Launch Controls
+    DrawTacticalFrame(rightX, topY, rightW, panelH, sc, sw, sh,
+                      {0.04f, 0.08f, 0.13f, 0.88f},
+                      {0.96f, 0.76f, 0.26f, 0.56f},
+                      {1.0f, 0.86f, 0.36f, 0.96f}, 10.0f);
+    DrawBitmapText("SQUAD ROSTER & MATCH BRIEFING", rightX + 16.0f * sc, topY + 14.0f * sc, 1.55f * sc, sw, sh, {1.0f, 0.86f, 0.38f, 0.98f});
+
+    char infoBuf[128];
+    std::snprintf(infoBuf, sizeof(infoBuf), "MODE: %s   |   MAP: %s",
+                  state.modeName ? state.modeName : "PVP: TDM",
+                  state.sceneName ? state.sceneName : "CityBlocks");
+    DrawBitmapText(infoBuf, rightX + 16.0f * sc, topY + 42.0f * sc, 1.35f * sc, sw, sh, {0.82f, 0.92f, 1.0f, 0.92f});
+
+    const float listY = topY + 74.0f * sc;
+    if (state.rosterCount <= 0 || !state.roster) {
+        DrawBitmapText("HOST A SERVER OR JOIN A LAN/IP MATCH TO DEPLOY.", rightX + 16.0f * sc, listY + 10.0f * sc,
+                       1.35f * sc, sw, sh, {0.60f, 0.72f, 0.84f, 0.80f});
+    } else {
+        const int rCount = std::min(state.rosterCount, 8);
+        for (int i = 0; i < rCount; ++i) {
+            const auto& rp = state.roster[i];
+            const float ry = listY + static_cast<float>(i) * 34.0f * sc;
+            DrawPixelRect(rightX + 16.0f * sc, ry, rightW - 32.0f * sc, 28.0f * sc, sw, sh, {0.06f, 0.11f, 0.18f, 0.86f});
+            char rLine[128];
+            std::snprintf(rLine, sizeof(rLine), "%s%s   [%s]   %s   %dms",
+                          rp.name ? rp.name : "Player",
+                          rp.isHost ? " (HOST)" : "",
+                          rp.teamLabel ? rp.teamLabel : "SOLO",
+                          rp.ready ? "READY" : "WAITING",
+                          rp.pingMs);
+            const glm::vec4 tc = rp.ready ? glm::vec4{0.34f, 0.98f, 0.60f, 0.98f} : glm::vec4{0.92f, 0.96f, 1.0f, 0.92f};
+            DrawBitmapText(rLine, rightX + 26.0f * sc, ry + 8.0f * sc, 1.35f * sc, sw, sh, tc);
+        }
+    }
+
+    // Right panel bottom action buttons
+    const float actY = topY + panelH - 58.0f * sc;
+    if (state.inSession) {
+        const float halfW = (rightW - 44.0f * sc) * 0.5f;
+        DrawTacticalButton(rightX + 16.0f * sc, actY, halfW, 42.0f * sc, sc, sw, sh, "[ SWITCH TEAM ]", false, false);
+        if (state.isHost) {
+            DrawTacticalButton(rightX + 28.0f * sc + halfW, actY, halfW, 42.0f * sc, sc, sw, sh, "[ LAUNCH MATCH > ]", true, true);
+        } else {
+            DrawTacticalButton(rightX + 28.0f * sc + halfW, actY, halfW, 42.0f * sc, sc, sw, sh, "[ TOGGLE READY ]", true, true);
+        }
+    }
+
+    // Bottom-left Back button
+    DrawTacticalButton(pad, sh - 58.0f * sc, 180.0f * sc, 40.0f * sc, sc, sw, sh, "< MAIN MENU", false, false);
+
+    glBindVertexArray(0);
+    glDisable(GL_BLEND);
+    glEnable(GL_DEPTH_TEST);
+}
+
+MultiplayerMenuAction UIRenderer::HitTestMultiplayerMenu(int viewportW, int viewportH, bool inSession, bool isHost, int lanCount, float clickX, float clickY) {
+    if (viewportW <= 0 || viewportH <= 0) return MultiplayerMenuAction::None;
+    const float sw = static_cast<float>(viewportW);
+    const float sh = static_cast<float>(viewportH);
+    const float sc = std::clamp(sh / 720.0f, 0.72f, 1.35f);
+
+    auto hit = [&](float x, float y, float w, float h) {
+        return clickX >= x && clickX <= x + w && clickY >= y && clickY <= y + h;
+    };
+
+    const float pad = 28.0f * sc;
+    const float topY = 74.0f * sc;
+    const float panelH = sh - topY - 76.0f * sc;
+    const float leftW = std::clamp(sw * 0.43f, 340.0f * sc, 520.0f * sc);
+    const float rightX = pad + leftW + 20.0f * sc;
+    const float rightW = std::max(300.0f * sc, sw - rightX - pad);
+    const float btnX = pad + 16.0f * sc;
+    const float btnW = leftW - 32.0f * sc;
+
+    if (hit(pad, sh - 58.0f * sc, 180.0f * sc, 40.0f * sc)) return MultiplayerMenuAction::Back;
+
+    if (!inSession) {
+        if (hit(btnX, topY + 46.0f * sc, btnW, 44.0f * sc)) return MultiplayerMenuAction::HostLan;
+        if (hit(btnX, topY + 100.0f * sc, btnW, 40.0f * sc)) return MultiplayerMenuAction::JoinDirect;
+    } else {
+        if (hit(btnX, topY + 46.0f * sc, btnW, 40.0f * sc)) return MultiplayerMenuAction::Disconnect;
+        if (isHost) {
+            if (hit(btnX, topY + 96.0f * sc, btnW, 38.0f * sc)) return MultiplayerMenuAction::CycleMode;
+            if (hit(btnX, topY + 142.0f * sc, btnW, 38.0f * sc)) return MultiplayerMenuAction::CycleScene;
+        }
+        const float actY = topY + panelH - 58.0f * sc;
+        const float halfW = (rightW - 44.0f * sc) * 0.5f;
+        if (hit(rightX + 16.0f * sc, actY, halfW, 42.0f * sc)) return MultiplayerMenuAction::SwitchTeam;
+        if (hit(rightX + 28.0f * sc + halfW, actY, halfW, 42.0f * sc)) {
+            return isHost ? MultiplayerMenuAction::StartMatch : MultiplayerMenuAction::ToggleReady;
+        }
+    }
+
+    const float lanY = topY + 196.0f * sc;
+    const int shown = std::min(lanCount, 4);
+    for (int i = 0; i < shown; ++i) {
+        const float rowY = lanY + 24.0f * sc + static_cast<float>(i) * 46.0f * sc;
+        if (hit(btnX, rowY, btnW, 38.0f * sc)) {
+            return static_cast<MultiplayerMenuAction>(static_cast<uint8_t>(MultiplayerMenuAction::JoinLan0) + i);
+        }
+    }
+
+    return MultiplayerMenuAction::None;
 }
 
 void UIRenderer::RenderEndScreen(int viewportW, int viewportH, const EndScreenState& state) const {

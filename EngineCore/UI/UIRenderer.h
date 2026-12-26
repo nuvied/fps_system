@@ -129,6 +129,53 @@ struct LevelSelectHitResult {
     bool backPressed = false;
 };
 
+struct MultiplayerLanEntry {
+    const char* hostName = "Host";
+    const char* ip = "127.0.0.1";
+    const char* sceneName = "CityBlocks";
+    const char* modeName = "PVP: TDM";
+    int playerCount = 1;
+    int maxPlayers = 8;
+};
+
+struct MultiplayerRosterEntry {
+    const char* name = "Player";
+    const char* teamLabel = "BLUE";
+    bool ready = false;
+    bool isHost = false;
+    int pingMs = 0;
+};
+
+struct MultiplayerMenuState {
+    bool inSession = false;
+    bool isHost = false;
+    const char* statusText = "OFFLINE";
+    const char* modeName = "PVP: TEAM DEATHMATCH";
+    const char* sceneName = "CityBlocks";
+    const char* directIp = "127.0.0.1";
+    const MultiplayerLanEntry* lanServers = nullptr;
+    int lanServerCount = 0;
+    const MultiplayerRosterEntry* roster = nullptr;
+    int rosterCount = 0;
+};
+
+enum class MultiplayerMenuAction : uint8_t {
+    None = 0,
+    Back,
+    HostLan,
+    JoinDirect,
+    CycleMode,
+    CycleScene,
+    ToggleReady,
+    SwitchTeam,
+    StartMatch,
+    Disconnect,
+    JoinLan0,
+    JoinLan1,
+    JoinLan2,
+    JoinLan3
+};
+
 struct EndScreenState {
     bool isVictory = true;
     bool hasCheckpoint = false;
@@ -225,6 +272,8 @@ public:
     static LoadoutMenuAction HitTestLoadoutMenu(int viewportW, int viewportH, float clickX, float clickY);
     void RenderLevelSelectMenu(int viewportW, int viewportH, const LevelSelectEntry* levels, int count, int selectedIdx) const;
     static LevelSelectHitResult HitTestLevelSelectMenu(int viewportW, int viewportH, int count, float clickX, float clickY);
+    void RenderMultiplayerMenu(int viewportW, int viewportH, const MultiplayerMenuState& state) const;
+    static MultiplayerMenuAction HitTestMultiplayerMenu(int viewportW, int viewportH, bool inSession, bool isHost, int lanCount, float clickX, float clickY);
     void RenderEndScreen(int viewportW, int viewportH, const EndScreenState& state) const;
     static EndScreenAction HitTestEndScreen(int viewportW, int viewportH, float clickX, float clickY);
     void RenderScreenFade(int viewportW, int viewportH, const glm::vec4& fadeColor) const;

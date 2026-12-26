@@ -46,3 +46,5 @@ Thumbs.db
 *.bak
 *.tmp
 *.lnk
+Release_PC/
+*.zip

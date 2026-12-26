@@ -104,6 +104,13 @@ private:
     void DrawViewportSelectionOutline(const ImVec2& imgPos, const ImVec2& imgSize);
     void PickEntityInViewport(const ImVec2& imgPos, const ImVec2& imgSize);
     void FocusSelectedEntity();
+    bool RaycastSceneSurface(const glm::vec3& rayOrigin, const glm::vec3& rayDir, float maxDist,
+                             uint32_t ignoreEntityId, glm::vec3& outHitPos) const;
+    [[nodiscard]] glm::vec3 ComputeSpawnPositionOnSurface(fps::scene::EntityType type,
+                                                          const glm::vec3& scale,
+                                                          float fallbackDist = 4.5f) const;
+    bool SnapEntityToGround(fps::scene::LevelEntity& ent);
+    void SnapSelectedEntitiesToGround();
     void DeleteEntityRecursive(uint32_t entityId);
     void MergeDuplicateMaterials();
     void SetStatus(const std::string& msg);

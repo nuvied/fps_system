@@ -98,10 +98,12 @@ struct ViewmodelVisualConfig {
     int idleClipIndex = 0;
     int fireClipIndex = -1;       // -1 = procedural kickback only
     int reloadClipIndex = -1;     // -1 = procedural tilt reload
+    int chargeClipIndex = -1;     // Optional separate bolt-charge / slide-rack clip played after reload when mag was empty
     int equipClipIndex = -1;      // -1 = procedural equip
     glm::vec2 idleRange{0.0f, 0.0f};   // Optional [start, end] sec sub-range inside idleClipIndex
     glm::vec2 fireRange{0.0f, 0.0f};   // Optional [start, end] sec sub-range inside fireClipIndex
     glm::vec2 reloadRange{0.0f, 0.0f}; // Optional [start, end] sec sub-range inside reloadClipIndex
+    glm::vec2 chargeRange{0.0f, 0.0f}; // Optional [start, end] sec sub-range inside chargeClipIndex
     glm::vec2 equipRange{0.0f, 0.0f};  // Optional [start, end] sec sub-range inside equipClipIndex
     float animSpeed = 1.0f;
 

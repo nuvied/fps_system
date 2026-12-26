@@ -23,6 +23,8 @@ struct CharacterController::Impl {
     glm::vec3 slideDir{0.0f, 0.0f, -1.0f};
     float currentEyeHeight = 1.62f;
     float slideTimer = 0.0f;
+    float slideIFramesTimer = 0.0f;
+    float slideIFramesCooldown = 0.0f;
     float footstepAccum = 0.0f;
     bool grounded = false;
     bool crouching = false;
@@ -68,6 +70,8 @@ bool CharacterController::Initialize(PhysicsWorld& world, const glm::vec3& spawn
     m_impl->velocity = glm::vec3{0.0f};
     m_impl->currentEyeHeight = config.eyeHeight;
     m_impl->slideTimer = 0.0f;
+    m_impl->slideIFramesTimer = 0.0f;
+    m_impl->slideIFramesCooldown = 0.0f;
     m_impl->footstepAccum = 0.0f;
     m_impl->grounded = false;
     m_impl->crouching = false;
@@ -100,11 +104,18 @@ void CharacterController::FixedUpdate(PhysicsWorld& world,
     const auto groundState = m_impl->character->GetGroundState();
     m_impl->grounded = (groundState == JPH::CharacterVirtual::EGroundState::OnGround);
 
-    // Tactical Slide trigger: pressing crouch while sprinting on ground
+    m_impl->slideIFramesTimer = std::max(0.0f, m_impl->slideIFramesTimer - fixedDt);
+    m_impl->slideIFramesCooldown = std::max(0.0f, m_impl->slideIFramesCooldown - fixedDt);
+
+    // Tactical Slide trigger: pressing crouch while running/sprinting on ground
     const float horizSpeed = glm::length(glm::vec2{m_impl->velocity.x, m_impl->velocity.z});
-    if (crouchHeld && !m_impl->wasCrouching && m_impl->grounded && sprintHeld && horizSpeed > 5.0f) {
+    if (crouchHeld && !m_impl->wasCrouching && m_impl->grounded && sprintHeld && horizSpeed > 4.2f) {
         m_impl->slideTimer = 0.55f;
         m_impl->slideDir = glm::normalize(glm::vec3{m_impl->velocity.x, 0.0f, m_impl->velocity.z});
+        if (m_impl->slideIFramesCooldown <= 0.0f) {
+            m_impl->slideIFramesTimer = m_impl->config.slideIFramesDuration;
+            m_impl->slideIFramesCooldown = 0.65f;
+        }
     }
     m_impl->wasCrouching = crouchHeld;
     m_impl->crouching = crouchHeld || (m_impl->slideTimer > 0.0f);
@@ -141,6 +152,7 @@ void CharacterController::FixedUpdate(PhysicsWorld& world,
     if (jumpPressed) {
         if (m_impl->grounded) {
             m_impl->slideTimer = 0.0f;
+            m_impl->slideIFramesTimer = 0.0f;
             m_impl->velocity.y = m_impl->config.jumpSpeed;
             m_impl->grounded = false;
         } else {
@@ -224,6 +236,10 @@ bool CharacterController::IsCrouching() const {
 
 bool CharacterController::IsSliding() const {
     return m_impl->slideTimer > 0.0f;
+}
+
+bool CharacterController::HasSlideIFrames() const {
+    return m_impl->slideTimer > 0.0f && m_impl->slideIFramesTimer > 0.0f;
 }
 
 bool CharacterController::ConsumeFootstep() {

@@ -18,7 +18,7 @@ namespace fps::scene {
 namespace {
 
 constexpr uint32_t kBinaryMagic = 0x42535046u; // "FPSB"
-constexpr uint32_t kBinaryVersion = 41u;
+constexpr uint32_t kBinaryVersion = 43u;
 
 void StbiWriteToVec(void* context, void* data, int size) {
     if (!context || !data || size <= 0) return;
@@ -426,6 +426,7 @@ bool SaveLevelJson(const std::string& path, const LevelData& level) {
             {"enemy_behavior", GetEnemyBehaviorName(e.enemyBehavior)},
             {"enemy_archetype", GetEnemyArchetypeName(e.enemyArchetype)},
             {"agent_team", GetAgentTeamName(e.agentTeam)},
+            {"spawn_team", e.spawnTeam},
             {"enemy_variant_id", e.enemyVariantId},
             {"spawn_mode", static_cast<int>(e.spawnMode)},
             {"spawn_interval_sec", e.spawnIntervalSec},
@@ -790,6 +791,7 @@ bool LoadLevelJson(const std::string& path, LevelData& outLevel) {
             e.enemyBehavior = ParseEnemyBehaviorType(je.value("enemy_behavior", "Cover"));
             e.enemyArchetype = ParseEnemyArchetype(je.value("enemy_archetype", "Rifleman"));
             e.agentTeam = ParseAgentTeam(je.value("agent_team", "Hostile"));
+            e.spawnTeam = static_cast<uint8_t>(std::clamp(je.value("spawn_team", 0), 0, 2));
             e.enemyVariantId = je.value("enemy_variant_id", "");
             e.spawnMode = static_cast<SpawnMode>(je.value("spawn_mode", 0));
             e.spawnIntervalSec = je.value("spawn_interval_sec", 5.0f);
@@ -1342,6 +1344,9 @@ bool PackBinaryArchive(const std::string& path,
         WritePod(os, w.viewmodel.runRotationDeg);
         WritePod(os, w.viewmodel.crouchOffset);
         WritePod(os, w.viewmodel.crouchRotationDeg);
+        // v42: Separate weapon charge clip for empty reloads
+        WritePod(os, static_cast<int32_t>(w.viewmodel.chargeClipIndex));
+        WritePod(os, w.viewmodel.chargeRange);
     }
 
     // Generate & compress level textures (BC1/DXT1 for PC, ASTC 4x4 for Mobile) + baked lightmap
@@ -1691,6 +1696,12 @@ bool PackBinaryArchive(const std::string& path,
         }
     }
 
+    // v43: Per-entity PlayerSpawn PvP team tag (0=Any, 1=Blue, 2=Red)
+    for (const LevelEntity& e : level.entities) {
+        if (e.type != EntityType::PlayerSpawn) continue;
+        WritePod(os, e.spawnTeam);
+    }
+
     FPS_LOG_INFO("Packed binary archive v%u: %s (%u entities, %u weapons, %u materials, %u UI widgets, %u NavMesh bytes)",
                  kBinaryVersion, path.c_str(), entityCount, weaponCount, matCount, uiCount, navBytes);
     return os.good();
@@ -1971,6 +1982,13 @@ bool LoadBinaryArchive(const std::string& path, LevelData& outLevel) {
                     !ReadPod(is, w.viewmodel.crouchRotationDeg)) {
                     return false;
                 }
+            }
+            if (version >= 42u) {
+                int32_t chgC = -1;
+                if (!ReadPod(is, chgC) || !ReadPod(is, w.viewmodel.chargeRange)) {
+                    return false;
+                }
+                w.viewmodel.chargeClipIndex = chgC;
             }
         } else {
             w.viewmodel.adsOffset = {0.0f, -0.105f, w.handling.viewmodelOffset.z + 0.08f};
@@ -2459,6 +2477,13 @@ bool LoadBinaryArchive(const std::string& path, LevelData& outLevel) {
                 }
                 e.waves.push_back(std::move(w));
             }
+        }
+    }
+
+    if (version >= 43u) {
+        for (LevelEntity& e : lvl.entities) {
+            if (e.type != EntityType::PlayerSpawn) continue;
+            if (!ReadPod(is, e.spawnTeam)) return false;
         }
     }
 

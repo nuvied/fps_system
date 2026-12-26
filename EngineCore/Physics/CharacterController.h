@@ -17,6 +17,7 @@ struct CharacterConfig {
     float sprintSpeed = 8.0f;
     float crouchSpeed = 3.2f;
     float slideSpeed = 10.5f;
+    float slideIFramesDuration = 0.24f; // Brief invincibility frames at the start of a tactical slide
     float groundAccel = 45.0f;
     float airAccel = 12.0f;
     float jumpSpeed = 7.2f;
@@ -50,6 +51,7 @@ public:
     [[nodiscard]] bool IsGrounded() const;
     [[nodiscard]] bool IsCrouching() const;
     [[nodiscard]] bool IsSliding() const;
+    [[nodiscard]] bool HasSlideIFrames() const;
     [[nodiscard]] bool ConsumeFootstep();
     void ApplyImpulse(const glm::vec3& impulse);
 

@@ -42,7 +42,8 @@ android {
                     "CGLTF": "cgltf-src",
                     "UFBX": "ufbx-src",
                     "STB": "stb-src",
-                    "RECASTNAVIGATION": "recastnavigation-src"
+                    "RECASTNAVIGATION": "recastnavigation-src",
+                    "ENET": "enet-src"
                 ]
                 prebuiltDeps.each { key, folder ->
                     def p = file("${depsDir}/${folder}")

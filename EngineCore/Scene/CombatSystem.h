@@ -175,6 +175,12 @@ struct EnemyAgent {
     float grenadeCooldown = 6.0f;
     glm::vec3 pendingGrenadeTarget{0.0f};
 
+    // Tactical Slide-into-Cover state (with brief i-frames)
+    float slideTimer = 0.0f;
+    float slideIFramesTimer = 0.0f;
+    float slideCooldown = 0.0f;
+    glm::vec3 slideDir{0.0f, 0.0f, -1.0f};
+
     // Fixed-capacity NavMesh path corridor (zero combat allocations)
     std::array<glm::vec3, 16> pathWaypoints{};
     int pathCount = 0;
@@ -323,6 +329,7 @@ public:
     [[nodiscard]] const EnemyCharacterConfig& GetCharacterConfig() const { return m_charConfig; }
 
     void SpawnFromLevel(physics::PhysicsWorld& physics, const LevelData& level);
+    void ClearAgents();
     void StartWave(physics::PhysicsWorld& physics, int waveNumber);
     void SetAutoRespawn(bool enabled) { m_autoRespawn = enabled; }
     void SetFriendlyFire(bool enabled) { m_friendlyFire = enabled; }
@@ -399,6 +406,8 @@ public:
     void RestorePlayerState(float health, float armor);
     void SetDifficulty(DifficultyPreset difficulty);
     [[nodiscard]] DifficultyPreset GetDifficulty() const { return m_difficulty; }
+    void SetPlayerInvulnerable(bool invulnerable) { m_playerInvulnerable = invulnerable; }
+    [[nodiscard]] bool IsPlayerInvulnerable() const { return m_playerInvulnerable; }
     void ApplyDamageToPlayer(core::EventBus& bus,
                              float damage,
                              const glm::vec3& sourcePos,
@@ -516,6 +525,7 @@ private:
     glm::vec3 m_lastDamageSourcePos{0.0f};
     bool m_hasDamageSource = false;
     bool m_playerNeedsRespawn = false;
+    bool m_playerInvulnerable = false;
     bool m_autoRespawn = true;
     DifficultyPreset m_difficulty = DifficultyPreset::Regular;
     uint32_t m_nextWaveAgentId = 900001u;

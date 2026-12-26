@@ -116,15 +116,26 @@ FetchContent_Declare(
 )
 
 # ------------------------------------------------------------------------------
+# ENet (Lightweight Reliable/Unreliable UDP Networking — PC + Android NDK)
+# ------------------------------------------------------------------------------
+FetchContent_Declare(
+    enet
+    GIT_REPOSITORY https://github.com/lsalzman/enet.git
+    GIT_TAG        v1.3.18
+    GIT_SHALLOW    TRUE
+)
+
+# ------------------------------------------------------------------------------
 # xatlas (Lightmap UV2 Unwrapping & Atlas Packing — vendored single-source)
 # Source: https://github.com/jpcy/xatlas (MIT License)
 # ------------------------------------------------------------------------------
 set(FPS_XATLAS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/xatlas" CACHE PATH "xatlas source dir" FORCE)
 
-FetchContent_MakeAvailable(SDL3 glm JoltPhysics nlohmann_json cgltf ufbx stb recastnavigation)
+FetchContent_MakeAvailable(SDL3 glm JoltPhysics nlohmann_json cgltf ufbx stb recastnavigation enet)
 set(FPS_CGLTF_DIR "${cgltf_SOURCE_DIR}" CACHE PATH "cgltf source dir" FORCE)
 set(FPS_UFBX_DIR "${ufbx_SOURCE_DIR}" CACHE PATH "ufbx source dir" FORCE)
 set(FPS_STB_DIR "${stb_SOURCE_DIR}" CACHE PATH "stb source dir" FORCE)
+set(FPS_ENET_DIR "${enet_SOURCE_DIR}" CACHE PATH "enet source dir" FORCE)
 
 # ------------------------------------------------------------------------------
 # PC Editor-Only Dependencies (NEVER linked by EngineCore or GameRuntime)

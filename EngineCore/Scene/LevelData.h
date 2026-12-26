@@ -375,6 +375,7 @@ struct LevelEntity {
     EnemyBehaviorType enemyBehavior = EnemyBehaviorType::Cover; // Used when type == EntityType::EnemySpawn
     EnemyArchetype enemyArchetype = EnemyArchetype::Rifleman;   // Combat class preset for EnemySpawn
     AgentTeam agentTeam = AgentTeam::Hostile;                   // Hostile (Red) vs Friendly Ally (Blue)
+    uint8_t spawnTeam = 0;                                      // Used when type == EntityType::PlayerSpawn: 0=Any/Campaign, 1=Blue(PvP), 2=Red(PvP)
     std::string enemyVariantId;  // Optional custom variant name/ID for EnemySpawn (e.g. "cover", "guard", "searcher")
     SpawnMode spawnMode = SpawnMode::OneTime;                   // OneTime / Continuous / OnEvent (Action List)
     float spawnIntervalSec = 5.0f;                              // Delay between respawns for Continuous mode

@@ -119,6 +119,12 @@ add_library(EngineCore STATIC
 
     Navigation/NavMesh.h
     Navigation/NavMesh.cpp
+
+    Network/NetProtocol.h
+    Network/NetTransport.h
+    Network/NetTransport.cpp
+    Network/NetSession.h
+    Network/NetSession.cpp
 )
 
 target_include_directories(EngineCore
@@ -129,6 +135,7 @@ target_include_directories(EngineCore
         ${FPS_UFBX_DIR}
         ${FPS_STB_DIR}
         ${FPS_XATLAS_DIR}
+        ${FPS_ENET_DIR}/include
 )
 
 if(ANDROID)
@@ -140,6 +147,7 @@ if(ANDROID)
             nlohmann_json::nlohmann_json
             RecastNavigation::Recast
             RecastNavigation::Detour
+            enet
             GLESv3
             log
             android
@@ -165,9 +173,10 @@ else()
             nlohmann_json::nlohmann_json
             RecastNavigation::Recast
             RecastNavigation::Detour
+            enet
     )
     if(WIN32)
-        target_link_libraries(EngineCore PUBLIC opengl32 mfplat mfreadwrite mfuuid)
+        target_link_libraries(EngineCore PUBLIC opengl32 mfplat mfreadwrite mfuuid ws2_32 winmm)
         target_compile_definitions(EngineCore PUBLIC FPS_PLATFORM_WINDOWS=1 NOMINMAX WIN32_LEAN_AND_MEAN)
     else()
         find_package(OpenGL REQUIRED)

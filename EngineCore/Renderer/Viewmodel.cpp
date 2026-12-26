@@ -55,6 +55,7 @@ void Viewmodel::Destroy() {
     m_lastAmmoInMag = -1;
     m_oneShotTimer = 0.0f;
     m_inIdleAnim = false;
+    m_pendingChargeAnim = false;
     m_bobPhase = 0.0f;
     m_idlePhase = 0.0f;
     m_bobWeight = 0.0f;
@@ -228,6 +229,7 @@ void Viewmodel::Update(float dt,
 
     if (m_boundModelKey != key || m_lastSlot != slot) {
         m_boundModelKey = key;
+        m_pendingChargeAnim = false;
         m_animator.SetSkeleton(&mdl->GetSkeleton());
         m_animator.SetSpeed(std::max(vm.animSpeed, 0.05f));
         if (vm.equipClipIndex >= 0 && vm.equipClipIndex < clipCount) {
@@ -242,20 +244,26 @@ void Viewmodel::Update(float dt,
 
     m_animator.SetSpeed(std::max(vm.animSpeed, 0.05f));
 
-    // Trigger Reload clip on entering Reloading
+    // Trigger Reload clip on entering Reloading (and queue separate Charge clip if mag was empty)
     if (state == shooting::WeaponState::Reloading && m_lastState != shooting::WeaponState::Reloading) {
+        m_pendingChargeAnim = weapons.IsEmptyReload() && (vm.chargeClipIndex >= 0 && vm.chargeClipIndex < clipCount);
         if (vm.reloadClipIndex >= 0 && vm.reloadClipIndex < clipCount) {
             playClip(vm.reloadClipIndex, vm.reloadRange, false, true);
+        } else if (m_pendingChargeAnim) {
+            m_pendingChargeAnim = false;
+            playClip(vm.chargeClipIndex, vm.chargeRange, false, true);
         }
     }
     // Trigger Equip clip on entering Equipping
     else if (state == shooting::WeaponState::Equipping && m_lastState != shooting::WeaponState::Equipping) {
+        m_pendingChargeAnim = false;
         if (vm.equipClipIndex >= 0 && vm.equipClipIndex < clipCount) {
             playClip(vm.equipClipIndex, vm.equipRange, false, true);
         }
     }
     // Trigger Fire clip whenever a round is fired
     else if (slot == m_lastSlot && active.ammoInMag < m_lastAmmoInMag && m_lastAmmoInMag >= 0) {
+        m_pendingChargeAnim = false;
         if (vm.fireClipIndex >= 0 && vm.fireClipIndex < clipCount) {
             playClip(vm.fireClipIndex, vm.fireRange, false, true);
         }
@@ -263,10 +271,15 @@ void Viewmodel::Update(float dt,
 
     if (m_oneShotTimer > 0.0f) {
         m_oneShotTimer = std::max(0.0f, m_oneShotTimer - dt);
-        if (m_oneShotTimer <= 0.0f && state != shooting::WeaponState::Reloading) {
-            if (vm.idleClipIndex >= 0 && vm.idleClipIndex < clipCount) {
-                m_animator.CrossFadeRange(vm.idleClipIndex, vm.idleRange.x, vm.idleRange.y, 0.10f, true);
-                m_inIdleAnim = true;
+        if (m_oneShotTimer <= 0.0f) {
+            if (m_pendingChargeAnim && vm.chargeClipIndex >= 0 && vm.chargeClipIndex < clipCount) {
+                m_pendingChargeAnim = false;
+                playClip(vm.chargeClipIndex, vm.chargeRange, false, true);
+            } else if (state != shooting::WeaponState::Reloading) {
+                if (vm.idleClipIndex >= 0 && vm.idleClipIndex < clipCount) {
+                    m_animator.CrossFadeRange(vm.idleClipIndex, vm.idleRange.x, vm.idleRange.y, 0.10f, true);
+                    m_inIdleAnim = true;
+                }
             }
         }
     } else if (state == shooting::WeaponState::Idle || state == shooting::WeaponState::ADS) {

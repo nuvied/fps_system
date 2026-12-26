@@ -1621,6 +1621,11 @@ bool CombatSystem::ApplyEnemyHit(physics::PhysicsWorld& physics,
             return false;
         }
 
+        // Brief i-frames while sliding into cover
+        if (enemy.slideTimer > 0.0f && enemy.slideIFramesTimer > 0.0f) {
+            return false;
+        }
+
         for (EnemyHitboxPart& p : enemy.parts) {
             if (p.zone == zone) {
                 p.hitFlashTimer = 0.20f;
@@ -2331,25 +2336,59 @@ void CombatSystem::FixedUpdate(physics::PhysicsWorld& physics,
 
                 case AiState::MoveToCover:
                 case AiState::Flank: {
-                    enemy.isCrouching = false;
                     enemy.isInCover = false;
                     enemy.coverPeek = assets::CoverPeekDir::None;
+                    enemy.slideCooldown = std::max(0.0f, enemy.slideCooldown - fixedDt);
+                    enemy.slideIFramesTimer = std::max(0.0f, enemy.slideIFramesTimer - fixedDt);
 
                     if (enemy.reservedCoverIdx < 0 || enemy.reservedCoverIdx >= static_cast<int>(m_coverPoints.size())) {
+                        enemy.slideTimer = 0.0f;
+                        enemy.slideIFramesTimer = 0.0f;
+                        enemy.isCrouching = false;
                         enemy.state = awareOfPlayer ? AiState::Engage : AiState::Idle;
                         enemy.stateTimer = 0.0f;
                         break;
                     }
 
                     const CoverPoint& cp = m_coverPoints[static_cast<size_t>(enemy.reservedCoverIdx)];
-                    const bool arrived = steerToGoal(cp.position, effCoverSpeed, enemy.stateTimer < 0.05f);
-                    enemy.isSprinting = !arrived;
+                    const glm::vec2 toCoverXZ{cp.position.x - enemy.position.x, cp.position.z - enemy.position.z};
+                    const float distToCover = glm::length(toCoverXZ);
+
+                    // Trigger tactical slide-into-cover burst when sprinting close to the destination cover point
+                    if (enemy.slideTimer <= 0.0f && enemy.slideCooldown <= 0.0f &&
+                        enemy.stateTimer > 0.22f && distToCover <= 3.6f && distToCover >= 1.15f) {
+                        enemy.slideTimer = 0.50f;
+                        enemy.slideIFramesTimer = 0.22f;
+                        enemy.slideCooldown = 2.5f;
+                        enemy.slideDir = glm::vec3{toCoverXZ.x / distToCover, 0.0f, toCoverXZ.y / distToCover};
+                    }
+
+                    bool arrived = false;
+                    if (enemy.slideTimer > 0.0f) {
+                        enemy.slideTimer = std::max(0.0f, enemy.slideTimer - fixedDt);
+                        enemy.isCrouching = true;
+                        enemy.isSprinting = false;
+                        const float slideFrac = enemy.slideTimer / 0.50f;
+                        const float slideSpd = effCoverSpeed * (0.75f + 1.05f * slideFrac);
+                        const float step = std::min(distToCover, slideSpd * fixedDt);
+                        enemy.position.x += enemy.slideDir.x * step;
+                        enemy.position.z += enemy.slideDir.z * step;
+                        enemy.yaw = std::atan2(enemy.slideDir.x, enemy.slideDir.z);
+                        const float remDist = glm::length(glm::vec2{cp.position.x - enemy.position.x, cp.position.z - enemy.position.z});
+                        arrived = (remDist <= 0.35f);
+                    } else {
+                        enemy.isCrouching = false;
+                        arrived = steerToGoal(cp.position, effCoverSpeed, enemy.stateTimer < 0.05f);
+                        enemy.isSprinting = !arrived;
+                    }
 
                     if (arrived) {
                         enemy.position.x = cp.position.x;
                         enemy.position.z = cp.position.z;
                         enemy.state = AiState::InCover;
                         enemy.stateTimer = 0.0f;
+                        enemy.slideTimer = 0.0f;
+                        enemy.slideIFramesTimer = 0.0f;
                         enemy.isSprinting = false;
                         enemy.isInCover = true;
                         enemy.isCrouching = true;
@@ -2357,6 +2396,9 @@ void CombatSystem::FixedUpdate(physics::PhysicsWorld& physics,
                         enemy.burstShotsRemaining = 0;
                     } else if (enemy.stateTimer > 7.0f) {
                         // Couldn't reach cover (blocked) -> stay where we are & engage (NO teleport!)
+                        enemy.slideTimer = 0.0f;
+                        enemy.slideIFramesTimer = 0.0f;
+                        enemy.isCrouching = false;
                         ReleaseCover(enemy);
                         enemy.state = AiState::Engage;
                         enemy.stateTimer = 0.0f;
@@ -2740,8 +2782,14 @@ void CombatSystem::SubmitDraws(renderer::ForwardRenderer& renderer, const LightP
                                                 glm::vec4{1.45f, 0.75f, 0.70f, 1.0f},
                                                 maxFlash * 0.65f);
 
-            glm::mat4 charWorld = glm::translate(glm::mat4(1.0f), enemy.position + glm::vec3{0.0f, m_charConfig.yOffset, 0.0f});
+            const float slideLean = (enemy.slideTimer > 0.0f)
+                ? std::sin(std::clamp(enemy.slideTimer / 0.50f, 0.0f, 1.0f) * 3.14159265f)
+                : 0.0f;
+            glm::mat4 charWorld = glm::translate(glm::mat4(1.0f), enemy.position + glm::vec3{0.0f, m_charConfig.yOffset - 0.24f * slideLean, 0.0f});
             charWorld = glm::rotate(charWorld, enemy.yaw + glm::radians(m_charConfig.yawOffsetDeg), glm::vec3{0.0f, 1.0f, 0.0f});
+            if (slideLean > 0.001f) {
+                charWorld = glm::rotate(charWorld, glm::radians(-26.0f * slideLean), glm::vec3{1.0f, 0.0f, 0.0f});
+            }
             charWorld = glm::scale(charWorld, glm::vec3{m_charConfig.scale * preset.scaleMult});
 
             renderer::AmbientCubeProbe probeSample{};
@@ -2915,7 +2963,7 @@ bool CombatSystem::ApplyPlayerRadialExplosion(physics::PhysicsWorld& physics,
                                               float radius,
                                               float maxDamage,
                                               const glm::vec3& playerEyePos) {
-    if (!m_playerHealth.alive) return false;
+    if (!m_playerHealth.alive || m_playerInvulnerable) return false;
     const glm::vec3 diff = playerEyePos - center;
     const float dist = glm::length(diff);
     if (dist > radius) return false;
@@ -2988,6 +3036,15 @@ void CombatSystem::RestorePlayerState(float health, float armor) {
     m_playerNeedsRespawn = false;
 }
 
+void CombatSystem::ClearAgents() {
+    m_enemies.clear();
+    m_coverPoints.clear();
+    m_pendingGrenadeCount = 0;
+    m_activeGrenadeCount = 0;
+    m_objectiveTargetCount = 0;
+    RestorePlayerState(100.0f, 50.0f);
+}
+
 void CombatSystem::SetDifficulty(DifficultyPreset difficulty) {
     m_difficulty = difficulty;
     FPS_LOG_INFO("[COMBAT] Difficulty set to %s", GetDifficultyPresetName(difficulty));
@@ -2999,7 +3056,7 @@ void CombatSystem::ApplyDamageToPlayer(core::EventBus& bus,
                                        const glm::vec3& playerEyePos,
                                        bool isMelee,
                                        const glm::vec3& impulseDir) {
-    if (!m_playerHealth.alive || damage <= 0.0f) return;
+    if (!m_playerHealth.alive || m_playerInvulnerable || damage <= 0.0f) return;
 
     // Tactical Armor absorbs 70% of incoming damage (up to remaining armor); remainder hits HP
     float hpDamage = damage;

@@ -107,6 +107,7 @@ private:
     shooting::WeaponState m_lastState = shooting::WeaponState::Idle;
     float m_oneShotTimer = 0.0f;
     bool m_inIdleAnim = false;
+    bool m_pendingChargeAnim = false;
 
     // Procedural FPS head bob, weapon bob, landing dip, and look/strafe weapon sway
     float m_bobPhase = 0.0f;

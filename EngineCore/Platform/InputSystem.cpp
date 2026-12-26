@@ -3,6 +3,7 @@
 #include "Core/Log.h"
 #include "UI/UILayout.h"
 
+#include <SDL3/SDL_timer.h>
 #include <glm/geometric.hpp>
 #include <algorithm>
 
@@ -38,7 +39,7 @@ void InputSystem::ProcessEvent(const SDL_Event& event, const Window& window) {
                 case SDL_SCANCODE_A: m_keyA = true; break;
                 case SDL_SCANCODE_D: m_keyD = true; break;
                 case SDL_SCANCODE_SPACE: m_state.jumpPressed = true; break;
-                case SDL_SCANCODE_LSHIFT: m_state.sprintHeld = true; break;
+                case SDL_SCANCODE_LSHIFT: m_keySprint = true; m_state.sprintHeld = true; break;
                 case SDL_SCANCODE_LCTRL:
                 case SDL_SCANCODE_C: m_state.crouchHeld = true; break;
                 case SDL_SCANCODE_G: m_state.grenadePressed = true; break;
@@ -83,7 +84,7 @@ void InputSystem::ProcessEvent(const SDL_Event& event, const Window& window) {
                 case SDL_SCANCODE_S: m_keyS = false; break;
                 case SDL_SCANCODE_A: m_keyA = false; break;
                 case SDL_SCANCODE_D: m_keyD = false; break;
-                case SDL_SCANCODE_LSHIFT: m_state.sprintHeld = false; break;
+                case SDL_SCANCODE_LSHIFT: m_keySprint = false; m_state.sprintHeld = m_touchAutoSprint; break;
                 case SDL_SCANCODE_LCTRL:
                 case SDL_SCANCODE_C: m_state.crouchHeld = false; break;
                 default: break;
@@ -159,17 +160,35 @@ void InputSystem::ProcessEvent(const SDL_Event& event, const Window& window) {
                 m_state.fireHeld = true;
                 m_state.firePressed = true;
             } else if (m_touchHud.adsBtn.Contains(nx, ny)) {
-                m_adsTouchActive = true;
-                m_adsFingerId = event.tfinger.fingerID;
-                m_touchHud.adsDown = true;
-                m_state.adsHeld = true;
+                // Toggle Zoom / ADS on Android touch
+                m_touchHud.adsDown = !m_touchHud.adsDown;
+                m_state.adsHeld = m_touchHud.adsDown;
+            } else if (m_touchHud.crouchBtn.Contains(nx, ny)) {
+                // Toggle Crouch on Android touch; if currently auto-running, preserve sprint for this tick so CharacterController triggers a slide!
+                if (!m_touchHud.crouchDown && (m_touchAutoSprint || m_state.sprintHeld)) {
+                    m_touchSlideGrace = true;
+                }
+                m_touchHud.crouchDown = !m_touchHud.crouchDown;
+                m_state.crouchHeld = m_touchHud.crouchDown;
             } else if (m_touchHud.reloadBtn.Contains(nx, ny)) {
                 m_state.reloadPressed = true;
+                if (m_touchHud.adsDown) {
+                    m_touchHud.adsDown = false;
+                    m_state.adsHeld = false;
+                }
             } else if (m_touchHud.jumpBtn.Contains(nx, ny)) {
                 m_state.jumpPressed = true;
+                if (m_touchHud.crouchDown) {
+                    m_touchHud.crouchDown = false;
+                    m_state.crouchHeld = false;
+                }
             } else if (m_touchHud.switchBtn.Contains(nx, ny)) {
                 m_nextTouchWeaponSlot = (m_nextTouchWeaponSlot + 1) % 3;
                 m_state.weaponSwitch = m_nextTouchWeaponSlot;
+                if (m_touchHud.adsDown) {
+                    m_touchHud.adsDown = false;
+                    m_state.adsHeld = false;
+                }
             } else if (m_touchHud.autoBtn.Contains(nx, ny)) {
                 SetAutoFireEnabled(!m_touchHud.autoFireEnabled);
             } else if (nx < 0.5f && !m_moveTouchActive) {
@@ -242,6 +261,31 @@ void InputSystem::EndFramePoll() {
     }
     m_state.moveVec2 = move;
     m_state.autoFireEnabled = m_touchHud.autoFireEnabled;
+
+    // Android / Touch Auto-Run: automatically sprint after holding forward for 1.25s
+    const uint64_t nowNs = SDL_GetTicksNS();
+    float dt = 0.0f;
+    if (m_lastPollTicksNs != 0 && nowNs > m_lastPollTicksNs) {
+        dt = std::min(static_cast<float>(nowNs - m_lastPollTicksNs) * 1e-9f, 0.1f);
+    }
+    m_lastPollTicksNs = nowNs;
+
+    if (m_touchHud.visible) {
+        const bool pushingForward = m_moveTouchActive && (move.y >= 0.72f) && !m_touchHud.adsDown && !m_touchHud.crouchDown;
+        if (pushingForward) {
+            m_touchWalkForwardSec += dt;
+            if (m_touchWalkForwardSec >= 1.25f) {
+                m_touchAutoSprint = true;
+            }
+        } else if (!m_moveTouchActive || move.y < 0.45f || m_touchHud.adsDown || m_touchHud.crouchDown) {
+            m_touchWalkForwardSec = 0.0f;
+            m_touchAutoSprint = false;
+        }
+    } else {
+        m_touchWalkForwardSec = 0.0f;
+        m_touchAutoSprint = false;
+    }
+    m_state.sprintHeld = m_keySprint || m_touchAutoSprint || m_touchSlideGrace;
 }
 
 void InputSystem::ConsumeFixedStepActions() {
@@ -258,6 +302,7 @@ void InputSystem::ConsumeFixedStepActions() {
     m_state.cycleRenderScalePressed = false;
     m_state.uiClickPressed = false;
     m_state.weaponSwitch = -1;
+    m_touchSlideGrace = false;
 }
 
 void InputSystem::SyncTouchButtonsFromLayout(const ui::UILayout& layout, int viewportW, int viewportH) {
@@ -283,6 +328,7 @@ void InputSystem::SyncTouchButtonsFromLayout(const ui::UILayout& layout, int vie
             case ui::UIBinding::TouchSwitch:   m_touchHud.switchBtn = norm; break;
             case ui::UIBinding::TouchAutoFire: m_touchHud.autoBtn = norm; break;
             case ui::UIBinding::TouchInteract: m_touchHud.interactBtn = norm; break;
+            case ui::UIBinding::TouchCrouch:   m_touchHud.crouchBtn = norm; break;
             case ui::UIBinding::HudInteractPrompt:
                 // Only use HudInteractPrompt as fallback if no explicit TouchInteract exists
                 if (!ui::FindElementByBinding(layout, ui::UIBinding::TouchInteract)) {

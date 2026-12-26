@@ -15,6 +15,7 @@ void WeaponStateMachine::ClearWeapons() {
     m_stateDuration = 0.0f;
     m_fireCooldown = 0.0f;
     m_adsAlpha = 0.0f;
+    m_isEmptyReload = false;
     m_recoil.Reset();
     m_ballistics.Reset();
 }
@@ -55,6 +56,7 @@ bool WeaponStateMachine::EquipSlot(int slotIndex, bool instant) {
         m_stateDuration = 0.0f;
         m_fireCooldown = 0.0f;
         m_adsAlpha = 0.0f;
+        m_isEmptyReload = false;
         m_recoil.Reset();
         return true;
     }
@@ -71,6 +73,7 @@ void WeaponStateMachine::BeginReload(WeaponInstance& weapon, WeaponStepOutput& o
         return;
     }
     const bool isEmpty = (weapon.ammoInMag <= 0);
+    m_isEmptyReload = isEmpty;
     m_state = WeaponState::Reloading;
     m_stateDuration = isEmpty ? weapon.config.ammo.emptyReloadSec : weapon.config.ammo.tacticalReloadSec;
     m_stateDuration = std::max(m_stateDuration, 0.1f);
@@ -152,6 +155,7 @@ WeaponStepOutput WeaponStateMachine::FixedUpdate(float fixedDt,
             active.reserveAmmo -= take;
             m_state = WeaponState::Idle;
             m_stateTimer = 0.0f;
+            m_isEmptyReload = false;
             out.finishedReload = true;
             FPS_LOG_INFO("[%s] Reload complete (%d / %d)", cfg.name.c_str(), active.ammoInMag, active.reserveAmmo);
         }

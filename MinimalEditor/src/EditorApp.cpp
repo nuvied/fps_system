@@ -221,6 +221,7 @@ int EditorApp::Run() {
                         else if (evt.key.scancode == SDL_SCANCODE_E) m_gizmoOp = ImGuizmo::ROTATE;
                         else if (evt.key.scancode == SDL_SCANCODE_R) m_gizmoOp = ImGuizmo::SCALE;
                         else if (evt.key.scancode == SDL_SCANCODE_F) FocusSelectedEntity();
+                        else if (evt.key.scancode == SDL_SCANCODE_END) SnapSelectedEntitiesToGround();
                         else if (evt.key.scancode == SDL_SCANCODE_UP) {
                             if (const auto* sel = FindSelectedEntity(); sel && sel->parentId != 0) {
                                 SelectEntity(sel->parentId, true);
@@ -1152,6 +1153,7 @@ void EditorApp::UpdatePieFixed(float fixedDt) {
         m_window.IsRelativeMouseMode() && input.sprintHeld,
         m_pieWeapons.GetMoveSpeedMultiplier(),
         m_window.IsRelativeMouseMode() && input.crouchHeld);
+    m_pieCombat.SetPlayerInvulnerable(m_piePlayer.HasSlideIFrames());
 
     m_piePhysics.Step(fixedDt);
 
@@ -2754,6 +2756,9 @@ void EditorApp::DrawEntityContextMenu(bool allowEntityActions) {
         if (ImGui::MenuItem("Focus Camera", "F")) {
             FocusSelectedEntity();
         }
+        if (ImGui::MenuItem("Snap to Ground", "End")) {
+            SnapSelectedEntitiesToGround();
+        }
         if (ImGui::MenuItem("Duplicate (+Children)", "Ctrl+D")) {
             PushUndoEntry(CaptureEntityListUndo("Duplicate Entity"));
             std::vector<uint32_t> roots = m_selectedEntityIds.empty()
@@ -2808,9 +2813,8 @@ void EditorApp::DrawEntityContextMenu(bool allowEntityActions) {
         e.id = m_level.AllocateEntityId();
         e.name = std::string(baseName) + "_" + std::to_string(e.id);
         e.type = type;
-        e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 4.5f;
-        e.position.y = std::max(0.5f, e.position.y);
         e.scale = scale;
+        e.position = ComputeSpawnPositionOnSurface(type, scale);
         e.tint = tint;
         e.textureIndex = (type == fps::scene::EntityType::StaticMesh) ? 2 : 0;
         SelectEntity(e.id, true);
@@ -2830,9 +2834,8 @@ void EditorApp::DrawEntityContextMenu(bool allowEntityActions) {
             e.name = "AllySpawn_" + std::to_string(e.id);
             e.type = fps::scene::EntityType::EnemySpawn;
             e.agentTeam = fps::scene::AgentTeam::Friendly;
-            e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 4.5f;
-            e.position.y = std::max(0.5f, e.position.y);
             e.scale = {0.8f, 1.8f, 0.8f};
+            e.position = ComputeSpawnPositionOnSurface(e.type, e.scale);
             e.tint = {0.20f, 0.56f, 1.0f, 1.0f};
             SelectEntity(e.id, true);
             m_level.entities.push_back(std::move(e));
@@ -2851,9 +2854,8 @@ void EditorApp::DrawEntityContextMenu(bool allowEntityActions) {
             w1.totalEnemyCount = 5;
             w1.maxConcurrent = 3;
             e.waves.push_back(std::move(w1));
-            e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 4.5f;
-            e.position.y = std::max(0.5f, e.position.y);
             e.scale = {1.0f, 1.0f, 1.0f};
+            e.position = ComputeSpawnPositionOnSurface(e.type, e.scale);
             e.tint = {0.96f, 0.36f, 0.22f, 0.9f};
             SelectEntity(e.id, true);
             m_level.entities.push_back(std::move(e));
@@ -2868,9 +2870,8 @@ void EditorApp::DrawEntityContextMenu(bool allowEntityActions) {
             e.type = fps::scene::EntityType::TriggerVolume;
             e.isObjectiveZone = true;
             e.objectiveLabel = "A";
-            e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 4.5f;
-            e.position.y = std::max(0.5f, e.position.y);
             e.scale = {5.0f, 2.5f, 5.0f};
+            e.position = ComputeSpawnPositionOnSurface(e.type, e.scale);
             e.tint = {0.22f, 0.65f, 0.98f, 0.55f};
             SelectEntity(e.id, true);
             m_level.entities.push_back(std::move(e));
@@ -2885,9 +2886,8 @@ void EditorApp::DrawEntityContextMenu(bool allowEntityActions) {
             e.interactRadius = 2.8f;
             e.interactMaxAngleDeg = 60.0f;
             e.interactOnce = true;
-            e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 4.5f;
-            e.position.y = std::max(0.5f, e.position.y);
             e.scale = {0.8f, 1.4f, 0.8f};
+            e.position = ComputeSpawnPositionOnSurface(e.type, e.scale);
             e.tint = {0.20f, 0.92f, 1.0f, 0.9f};
             SelectEntity(e.id, true);
             m_level.entities.push_back(std::move(e));
@@ -2903,9 +2903,8 @@ void EditorApp::DrawEntityContextMenu(bool allowEntityActions) {
             e.name = std::string(baseName) + "_" + std::to_string(e.id);
             e.type = fps::scene::EntityType::AmmoPickup;
             e.pickupKind = pk;
-            e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 4.5f;
-            e.position.y = std::max(0.5f, e.position.y);
             e.scale = {0.7f, 0.5f, 0.7f};
+            e.position = ComputeSpawnPositionOnSurface(e.type, e.scale);
             e.tint = tint;
             SelectEntity(e.id, true);
             m_level.entities.push_back(std::move(e));
@@ -2926,10 +2925,9 @@ void EditorApp::DrawEntityContextMenu(bool allowEntityActions) {
             e.id = m_level.AllocateEntityId();
             e.name = std::string(baseName) + "_" + std::to_string(e.id);
             e.type = fps::scene::EntityType::Light;
-            e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 4.5f;
-            e.position.y = std::max(1.2f, e.position.y);
-            e.rotationDeg = rotDeg;
             e.scale = {0.35f, 0.35f, 0.35f};
+            e.position = ComputeSpawnPositionOnSurface(e.type, e.scale);
+            e.rotationDeg = rotDeg;
             e.tint = {col.r, col.g, col.b, 1.0f};
             e.lightKind = kind;
             e.lightMode = fps::scene::LightBakeMode::RealtimePixel;
@@ -2968,12 +2966,11 @@ void EditorApp::DrawHierarchyPanel() {
         e.id = m_level.AllocateEntityId();
         e.name = std::string(baseName) + "_" + std::to_string(e.id);
         e.type = type;
-        e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 4.5f;
-        e.position.y = std::max(0.5f, e.position.y);
         e.scale = scale;
+        e.position = ComputeSpawnPositionOnSurface(type, scale);
         e.tint = tint;
         e.textureIndex = (type == fps::scene::EntityType::StaticMesh) ? 2 : 0;
-        m_selectedEntityId = e.id;
+        SelectEntity(e.id, true);
         m_level.entities.push_back(std::move(e));
     };
 
@@ -2994,11 +2991,10 @@ void EditorApp::DrawHierarchyPanel() {
         e.name = "AllySpawn_" + std::to_string(e.id);
         e.type = fps::scene::EntityType::EnemySpawn;
         e.agentTeam = fps::scene::AgentTeam::Friendly;
-        e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 4.5f;
-        e.position.y = std::max(0.5f, e.position.y);
         e.scale = {0.8f, 1.8f, 0.8f};
+        e.position = ComputeSpawnPositionOnSurface(e.type, e.scale);
         e.tint = {0.20f, 0.56f, 1.0f, 1.0f};
-        m_selectedEntityId = e.id;
+        SelectEntity(e.id, true);
         m_level.entities.push_back(std::move(e));
     }
     ImGui::SameLine();
@@ -3012,11 +3008,10 @@ void EditorApp::DrawHierarchyPanel() {
         e.type = fps::scene::EntityType::TriggerVolume;
         e.isObjectiveZone = true;
         e.objectiveLabel = "A";
-        e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 4.5f;
-        e.position.y = std::max(0.5f, e.position.y);
         e.scale = {5.0f, 2.5f, 5.0f};
+        e.position = ComputeSpawnPositionOnSurface(e.type, e.scale);
         e.tint = {0.22f, 0.65f, 0.98f, 0.55f};
-        m_selectedEntityId = e.id;
+        SelectEntity(e.id, true);
         m_level.entities.push_back(std::move(e));
     }
     ImGui::SameLine();
@@ -3030,11 +3025,10 @@ void EditorApp::DrawHierarchyPanel() {
         e.interactRadius = 2.8f;
         e.interactMaxAngleDeg = 60.0f;
         e.interactOnce = true;
-        e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 4.5f;
-        e.position.y = std::max(0.5f, e.position.y);
         e.scale = {0.8f, 1.4f, 0.8f};
+        e.position = ComputeSpawnPositionOnSurface(e.type, e.scale);
         e.tint = {0.20f, 0.92f, 1.0f, 0.9f};
-        m_selectedEntityId = e.id;
+        SelectEntity(e.id, true);
         m_level.entities.push_back(std::move(e));
     }
     ImGui::SameLine();
@@ -3051,11 +3045,10 @@ void EditorApp::DrawHierarchyPanel() {
         w1.totalEnemyCount = 5;
         w1.maxConcurrent = 3;
         e.waves.push_back(std::move(w1));
-        e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 4.5f;
-        e.position.y = std::max(0.5f, e.position.y);
         e.scale = {1.0f, 1.0f, 1.0f};
+        e.position = ComputeSpawnPositionOnSurface(e.type, e.scale);
         e.tint = {0.96f, 0.36f, 0.22f, 0.9f};
-        m_selectedEntityId = e.id;
+        SelectEntity(e.id, true);
         m_level.entities.push_back(std::move(e));
     }
 
@@ -3066,11 +3059,10 @@ void EditorApp::DrawHierarchyPanel() {
         e.name = std::string(baseName) + "_" + std::to_string(e.id);
         e.type = fps::scene::EntityType::AmmoPickup;
         e.pickupKind = pk;
-        e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 4.5f;
-        e.position.y = std::max(0.5f, e.position.y);
         e.scale = {0.7f, 0.5f, 0.7f};
+        e.position = ComputeSpawnPositionOnSurface(e.type, e.scale);
         e.tint = tint;
-        m_selectedEntityId = e.id;
+        SelectEntity(e.id, true);
         m_level.entities.push_back(std::move(e));
     };
 
@@ -3096,10 +3088,9 @@ void EditorApp::DrawHierarchyPanel() {
         e.id = m_level.AllocateEntityId();
         e.name = std::string(baseName) + "_" + std::to_string(e.id);
         e.type = fps::scene::EntityType::Light;
-        e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 4.5f;
-        e.position.y = std::max(1.2f, e.position.y);
-        e.rotationDeg = rotDeg;
         e.scale = {0.35f, 0.35f, 0.35f};
+        e.position = ComputeSpawnPositionOnSurface(e.type, e.scale);
+        e.rotationDeg = rotDeg;
         e.tint = {col.r, col.g, col.b, 1.0f};
         e.lightKind = kind;
         e.lightMode = mode;
@@ -3356,10 +3347,25 @@ void EditorApp::DrawInspectorPanel() {
     trackEntEdit("Rotate Entity");
     ImGui::DragFloat3("Scale", glm::value_ptr(e->scale), 0.1f, 0.01f, 100.0f);
     trackEntEdit("Scale Entity");
+    if (ImGui::Button("Snap to Ground (End)", ImVec2(-1.0f, 24.0f))) {
+        SnapSelectedEntitiesToGround();
+    }
 
     if (e->type == fps::scene::EntityType::StaticMesh && e->modelPath.empty()) {
         const char* texNames[] = {"Floor Grid", "Wall Grid", "Accent Orange"};
         ImGui::Combo("Texture", &e->textureIndex, texNames, 3);
+    } else if (e->type == fps::scene::EntityType::PlayerSpawn) {
+        ImGui::Separator();
+        ImGui::Text("Player Spawn Settings (Campaign & PvP)");
+        const char* spawnTeamLabels[] = {"Any (Campaign / FFA / All)", "Blue Team (PvP TDM)", "Red Team (PvP TDM)"};
+        int stIdx = std::clamp(static_cast<int>(e->spawnTeam), 0, 2);
+        if (ImGui::Combo("Spawn Team", &stIdx, spawnTeamLabels, 3)) {
+            e->spawnTeam = static_cast<uint8_t>(stIdx);
+            if (e->spawnTeam == 1)      e->tint = {0.22f, 0.62f, 1.0f, 1.0f};
+            else if (e->spawnTeam == 2) e->tint = {0.96f, 0.26f, 0.24f, 1.0f};
+            else                        e->tint = {0.20f, 0.90f, 0.40f, 1.0f};
+        }
+        ImGui::TextDisabled("In PvP TDM, Blue players spawn at Blue points and Red at Red points.");
     } else if (e->type == fps::scene::EntityType::EnemySpawn) {
         ImGui::Separator();
         ImGui::Text("Combat Agent Settings (Phase 17A)");
@@ -4821,7 +4827,8 @@ void EditorApp::DrawWeaponTunerPanel() {
                     };
                     clipPicker("Idle Clip", vm.idleClipIndex);
                     clipPicker("Fire Clip", vm.fireClipIndex);
-                    clipPicker("Reload Clip", vm.reloadClipIndex);
+                    clipPicker("Reload Clip (Simple)", vm.reloadClipIndex);
+                    clipPicker("Charge Clip (After Empty Reload)", vm.chargeClipIndex);
                     clipPicker("Equip Clip", vm.equipClipIndex);
                     ImGui::SliderFloat("Anim Speed", &vm.animSpeed, 0.1f, 3.0f);
                 }
@@ -5643,6 +5650,8 @@ void EditorApp::DrawWeaponVisualEditorPanel() {
                     ImGui::SameLine();
                     previewActionBtn("Reload", vm.reloadClipIndex, vm.reloadRange, m_weaponAnimLoop);
                     ImGui::SameLine();
+                    previewActionBtn("Charge", vm.chargeClipIndex, vm.chargeRange, m_weaponAnimLoop);
+                    ImGui::SameLine();
                     previewActionBtn("Equip", vm.equipClipIndex, vm.equipRange, m_weaponAnimLoop);
 
                     // Interactive Timeline Scrubber
@@ -5699,7 +5708,8 @@ void EditorApp::DrawWeaponVisualEditorPanel() {
                     };
                     clipMapRow("Idle Clip", vm.idleClipIndex, vm.idleRange);
                     clipMapRow("Fire Clip", vm.fireClipIndex, vm.fireRange);
-                    clipMapRow("Reload Clip", vm.reloadClipIndex, vm.reloadRange);
+                    clipMapRow("Reload Clip (Simple)", vm.reloadClipIndex, vm.reloadRange);
+                    clipMapRow("Charge Clip (Empty)", vm.chargeClipIndex, vm.chargeRange);
                     clipMapRow("Equip Clip", vm.equipClipIndex, vm.equipRange);
                 }
 
@@ -6634,7 +6644,7 @@ void EditorApp::DrawUILayoutEditorPanel() {
             "MenuPlay", "MenuQuit", "TouchInteract",
             "HudShieldBar", "HudGrenadeBadge", "HudMissionObjective", "HudRadar",
             "HudCompass", "HudInteractPrompt", "HudGameModeBanner", "HudAlertBanner",
-            "HudRadioComms", "HudKillFeed"
+            "HudRadioComms", "HudKillFeed", "TouchCrouch", "MenuMultiplayer"
         };
         int bIdx = static_cast<int>(selectedElem->binding);
         if (ImGui::Combo("Data Binding", &bIdx, bindings, static_cast<int>(std::size(bindings)))) {
@@ -8241,16 +8251,17 @@ void EditorApp::DrawAssetBrowserPanel() {
 
         if (sel.category == "Models") {
             if (ImGui::Button("Spawn in Scene")) {
+                PushUndoEntry(CaptureEntityListUndo("Spawn 3D Model"));
                 fps::scene::LevelEntity e;
                 e.id = m_level.AllocateEntityId();
                 e.name = sel.name;
                 e.type = fps::scene::EntityType::StaticMesh;
-                e.position = m_editorCamera.GetPosition() + m_editorCamera.GetForward() * 5.0f;
-                e.position.y = std::max(0.0f, e.position.y);
                 e.modelPath = sel.relPath;
+                e.position = ComputeSpawnPositionOnSurface(fps::scene::EntityType::Empty, {1.0f, 1.0f, 1.0f}, 5.0f);
                 m_level.entities.push_back(e);
-                m_selectedEntityId = e.id;
-                SetStatus("Spawned model entity: " + sel.relPath);
+                SnapEntityToGround(m_level.entities.back());
+                SelectEntity(e.id, true);
+                SetStatus("Spawned model entity on surface: " + sel.relPath);
             }
             ImGui::SameLine();
             if (ImGui::Button("Assign to Selected Entity")) {
@@ -9128,6 +9139,338 @@ void EditorApp::PickEntityInViewport(const ImVec2& imgPos, const ImVec2& imgSize
         SelectEntity(bestEntityId, true);
     } else {
         SelectEntity(0, false);
+    }
+}
+
+bool EditorApp::RaycastSceneSurface(const glm::vec3& rayOrigin, const glm::vec3& rayDir, float maxDist,
+                                    uint32_t ignoreEntityId, glm::vec3& outHitPos) const {
+    const float dirLen = glm::length(rayDir);
+    if (dirLen < 1e-6f) return false;
+    const glm::vec3 dir = rayDir / dirLen;
+
+    auto isDescendantOf = [&](const fps::scene::LevelEntity& cand, uint32_t rootId) -> bool {
+        if (rootId == 0) return false;
+        if (cand.id == rootId) return true;
+        uint32_t cur = cand.parentId;
+        for (int g = 0; cur != 0 && g < 32; ++g) {
+            if (cur == rootId) return true;
+            const auto* p = m_level.FindEntityById(cur);
+            cur = p ? p->parentId : 0;
+        }
+        return false;
+    };
+
+    auto rayIntersectsBoxLocal = [](const glm::vec3& orig, const glm::vec3& ldir,
+                                    const glm::vec3& bMin, const glm::vec3& bMax,
+                                    bool allowInside, float& outT) -> bool {
+        float tMin = 0.0f;
+        float tMax = 1e6f;
+        for (int axis = 0; axis < 3; ++axis) {
+            const float o = orig[axis];
+            const float d = ldir[axis];
+            if (std::abs(d) < 1e-7f) {
+                if (o < bMin[axis] || o > bMax[axis]) return false;
+            } else {
+                const float invD = 1.0f / d;
+                float t1 = (bMin[axis] - o) * invD;
+                float t2 = (bMax[axis] - o) * invD;
+                if (t1 > t2) std::swap(t1, t2);
+                tMin = std::max(tMin, t1);
+                tMax = std::min(tMax, t2);
+                if (tMin > tMax) return false;
+            }
+        }
+        if (tMin > 0.001f) { outT = tMin; return true; }
+        if (allowInside && tMax > 0.001f) { outT = 0.0f; return true; }
+        return false;
+    };
+
+    float bestDist = maxDist;
+    bool hitAny = false;
+    glm::vec3 bestPos{0.0f};
+
+    auto testBox = [&](const glm::mat4& worldMat, const glm::vec3& bMin, const glm::vec3& bMax) {
+        if (std::abs(glm::determinant(worldMat)) < 1e-8f) return;
+        const glm::mat4 invM = glm::inverse(worldMat);
+        const glm::vec3 lOrig = glm::vec3(invM * glm::vec4(rayOrigin, 1.0f));
+        const glm::vec3 lDir  = glm::vec3(invM * glm::vec4(dir, 0.0f));
+        float lt = 0.0f;
+        if (!rayIntersectsBoxLocal(lOrig, lDir, bMin, bMax, false, lt)) return;
+        const glm::vec3 hw = glm::vec3(worldMat * glm::vec4(lOrig + lDir * lt, 1.0f));
+        const float d = glm::length(hw - rayOrigin);
+        if (d > 0.001f && d < bestDist) {
+            bestDist = d;
+            bestPos = hw;
+            hitAny = true;
+        }
+    };
+
+    auto testSubMesh = [&](const glm::mat4& worldMat, const fps::renderer::GpuSubMesh& sub) {
+        if (std::abs(glm::determinant(worldMat)) < 1e-8f) return;
+        const glm::mat4 invM = glm::inverse(worldMat);
+        const glm::vec3 lOrig = glm::vec3(invM * glm::vec4(rayOrigin, 1.0f));
+        const glm::vec3 lDir  = glm::vec3(invM * glm::vec4(dir, 0.0f));
+        if (glm::length(lDir) < 1e-7f) return;
+
+        float boxT = 0.0f;
+        if (!rayIntersectsBoxLocal(lOrig, lDir, sub.aabbMin, sub.aabbMax, true, boxT)) return;
+
+        if (sub.collisionPositions.empty() || sub.collisionIndices.size() < 3) {
+            if (boxT > 0.001f) {
+                const glm::vec3 hw = glm::vec3(worldMat * glm::vec4(lOrig + lDir * boxT, 1.0f));
+                const float d = glm::length(hw - rayOrigin);
+                if (d > 0.001f && d < bestDist) {
+                    bestDist = d;
+                    bestPos = hw;
+                    hitAny = true;
+                }
+            }
+            return;
+        }
+
+        const size_t idxCount = sub.collisionIndices.size();
+        const size_t posCount = sub.collisionPositions.size();
+        float bestLocalT = 1e9f;
+        bool hitTri = false;
+        for (size_t i = 0; i + 2 < idxCount; i += 3) {
+            const uint32_t i0 = sub.collisionIndices[i];
+            const uint32_t i1 = sub.collisionIndices[i + 1];
+            const uint32_t i2 = sub.collisionIndices[i + 2];
+            if (i0 >= posCount || i1 >= posCount || i2 >= posCount) continue;
+
+            const glm::vec3& v0 = sub.collisionPositions[i0];
+            const glm::vec3& v1 = sub.collisionPositions[i1];
+            const glm::vec3& v2 = sub.collisionPositions[i2];
+            const glm::vec3 e1 = v1 - v0;
+            const glm::vec3 e2 = v2 - v0;
+            const glm::vec3 pvec = glm::cross(lDir, e2);
+            const float det = glm::dot(e1, pvec);
+            if (std::abs(det) < 1e-8f) continue;
+
+            const float invDet = 1.0f / det;
+            const glm::vec3 tvec = lOrig - v0;
+            const float bu = glm::dot(tvec, pvec) * invDet;
+            if (bu < 0.0f || bu > 1.0f) continue;
+            const glm::vec3 qvec = glm::cross(tvec, e1);
+            const float bv = glm::dot(lDir, qvec) * invDet;
+            if (bv < 0.0f || bu + bv > 1.0f) continue;
+            const float t = glm::dot(e2, qvec) * invDet;
+            if (t > 0.001f && t < bestLocalT) {
+                bestLocalT = t;
+                hitTri = true;
+            }
+        }
+        if (hitTri) {
+            const glm::vec3 hw = glm::vec3(worldMat * glm::vec4(lOrig + lDir * bestLocalT, 1.0f));
+            const float d = glm::length(hw - rayOrigin);
+            if (d > 0.001f && d < bestDist) {
+                bestDist = d;
+                bestPos = hw;
+                hitAny = true;
+            }
+        }
+    };
+
+    for (const auto& e : m_level.entities) {
+        if (!m_level.IsEntityEffectivelyEnabled(e)) continue;
+        if (e.type != fps::scene::EntityType::StaticMesh) continue;
+        if (e.colliderMode == fps::scene::ColliderMode::None) continue;
+        if (isDescendantOf(e, ignoreEntityId)) continue;
+
+        const glm::mat4 world = m_level.ComputeEntityWorldMatrix(e);
+        if (e.modelPath.empty()) {
+            testBox(world, {-0.5f, -0.5f, -0.5f}, {0.5f, 0.5f, 0.5f});
+        } else {
+            const auto* mdl = const_cast<fps::scene::ModelManager&>(m_models).GetOrLoad(e.modelPath, e.modelTexturePath);
+            if (!mdl) continue;
+            const auto& subs = mdl->GetSubMeshes();
+            const auto& nodes = mdl->GetNodes();
+            if (e.modelSubMeshIndex >= 0 && e.modelSubMeshIndex < static_cast<int>(subs.size())) {
+                const auto& sub = subs[static_cast<size_t>(e.modelSubMeshIndex)];
+                if (e.colliderOnly || !e.IsMaterialSlotDeleted(sub.materialSlotIndex)) {
+                    testSubMesh(world, sub);
+                }
+            } else if (!nodes.empty()) {
+                std::vector<glm::mat4> nodeWorld(nodes.size(), glm::mat4(1.0f));
+                for (size_t ni = 0; ni < nodes.size(); ++ni) {
+                    const auto& nd = nodes[ni];
+                    const glm::mat4 pMat = (nd.parentIndex >= 0 && nd.parentIndex < static_cast<int>(ni))
+                        ? nodeWorld[static_cast<size_t>(nd.parentIndex)] : world;
+                    nodeWorld[ni] = pMat * nd.localMatrix;
+                    for (int si : nd.subMeshIndices) {
+                        if (si < 0 || si >= static_cast<int>(subs.size())) continue;
+                        if (e.IsMaterialSlotDeleted(subs[static_cast<size_t>(si)].materialSlotIndex)) continue;
+                        testSubMesh(nodeWorld[ni], subs[static_cast<size_t>(si)]);
+                    }
+                }
+            } else {
+                for (size_t si = 0; si < subs.size(); ++si) {
+                    if (e.IsMaterialSlotDeleted(subs[si].materialSlotIndex)) continue;
+                    testSubMesh(world, subs[si]);
+                }
+            }
+        }
+    }
+
+    if (hitAny) {
+        outHitPos = bestPos;
+        return true;
+    }
+    return false;
+}
+
+glm::vec3 EditorApp::ComputeSpawnPositionOnSurface(fps::scene::EntityType type,
+                                                   const glm::vec3& scale,
+                                                   float fallbackDist) const {
+    auto getBottomOffset = [&]() -> float {
+        switch (type) {
+            case fps::scene::EntityType::StaticMesh:
+            case fps::scene::EntityType::TriggerVolume:
+            case fps::scene::EntityType::ExplosiveBarrel:
+            case fps::scene::EntityType::AmmoPickup:
+                return std::abs(scale.y) * 0.5f;
+            case fps::scene::EntityType::Light:
+                return 1.2f;
+            default:
+                return 0.0f;
+        }
+    };
+
+    const float yOff = getBottomOffset();
+    const glm::vec3 camPos = m_editorCamera.GetPosition();
+    const glm::vec3 camFwd = m_editorCamera.GetForward();
+    const glm::vec3 viewFallback = camPos + camFwd * fallbackDist;
+
+    // 1. Cast forward along the camera view ray onto any scene collider surface
+    glm::vec3 hitPos{0.0f};
+    if (RaycastSceneSurface(camPos, camFwd, 45.0f, 0, hitPos)) {
+        return hitPos + glm::vec3{0.0f, yOff, 0.0f};
+    }
+
+    // 2. If looking above the horizon, cast straight down from the view point to find the ground collider
+    if (RaycastSceneSurface(viewFallback + glm::vec3{0.0f, 2.5f, 0.0f}, {0.0f, -1.0f, 0.0f}, 60.0f, 0, hitPos)) {
+        return hitPos + glm::vec3{0.0f, yOff, 0.0f};
+    }
+
+    // 3. No collider in scene -> place directly in front of the camera view
+    return viewFallback;
+}
+
+bool EditorApp::SnapEntityToGround(fps::scene::LevelEntity& ent) {
+    const glm::mat4 world = m_level.ComputeEntityWorldMatrix(ent);
+    const glm::vec3 worldPos = glm::vec3(world[3]);
+
+    float bottomOffset = 0.0f;
+    if (!ent.modelPath.empty()) {
+        if (const auto* mdl = m_models.GetOrLoad(ent.modelPath, ent.modelTexturePath)) {
+            const auto& subs = mdl->GetSubMeshes();
+            const auto& nodes = mdl->GetNodes();
+            float minWorldY = 1e9f;
+            bool foundBounds = false;
+            auto accumBox = [&](const glm::mat4& m, const glm::vec3& bMin, const glm::vec3& bMax) {
+                for (int cx = 0; cx < 2; ++cx) {
+                    for (int cy = 0; cy < 2; ++cy) {
+                        for (int cz = 0; cz < 2; ++cz) {
+                            const glm::vec3 corner{
+                                cx ? bMax.x : bMin.x,
+                                cy ? bMax.y : bMin.y,
+                                cz ? bMax.z : bMin.z
+                            };
+                            const glm::vec3 wp = glm::vec3(m * glm::vec4(corner, 1.0f));
+                            minWorldY = std::min(minWorldY, wp.y);
+                            foundBounds = true;
+                        }
+                    }
+                }
+            };
+            if (ent.modelSubMeshIndex >= 0 && ent.modelSubMeshIndex < static_cast<int>(subs.size())) {
+                const auto& sub = subs[static_cast<size_t>(ent.modelSubMeshIndex)];
+                accumBox(world, sub.aabbMin, sub.aabbMax);
+            } else if (!nodes.empty()) {
+                std::vector<glm::mat4> nodeWorld(nodes.size(), glm::mat4(1.0f));
+                for (size_t ni = 0; ni < nodes.size(); ++ni) {
+                    const auto& nd = nodes[ni];
+                    const glm::mat4 pMat = (nd.parentIndex >= 0 && nd.parentIndex < static_cast<int>(ni))
+                        ? nodeWorld[static_cast<size_t>(nd.parentIndex)] : world;
+                    nodeWorld[ni] = pMat * nd.localMatrix;
+                    for (int si : nd.subMeshIndices) {
+                        if (si >= 0 && si < static_cast<int>(subs.size())) {
+                            accumBox(nodeWorld[ni], subs[static_cast<size_t>(si)].aabbMin, subs[static_cast<size_t>(si)].aabbMax);
+                        }
+                    }
+                }
+            } else {
+                for (const auto& sub : subs) {
+                    accumBox(world, sub.aabbMin, sub.aabbMax);
+                }
+            }
+            if (foundBounds) {
+                bottomOffset = worldPos.y - minWorldY;
+            }
+        }
+    } else {
+        switch (ent.type) {
+            case fps::scene::EntityType::StaticMesh:
+            case fps::scene::EntityType::TriggerVolume:
+            case fps::scene::EntityType::ExplosiveBarrel:
+            case fps::scene::EntityType::AmmoPickup:
+                bottomOffset = std::abs(ent.scale.y) * 0.5f;
+                break;
+            case fps::scene::EntityType::Light:
+                bottomOffset = 0.35f;
+                break;
+            default:
+                bottomOffset = 0.0f;
+                break;
+        }
+    }
+
+    const glm::vec3 rayStart{worldPos.x, worldPos.y - bottomOffset + 0.50f, worldPos.z};
+    glm::vec3 hitPos{0.0f};
+    if (!RaycastSceneSurface(rayStart, {0.0f, -1.0f, 0.0f}, 200.0f, ent.id, hitPos)) {
+        // Also try casting down from higher above in case object is currently below the floor
+        if (!RaycastSceneSurface({worldPos.x, worldPos.y + 8.0f, worldPos.z}, {0.0f, -1.0f, 0.0f}, 200.0f, ent.id, hitPos)) {
+            return false;
+        }
+    }
+
+    const glm::vec3 desiredWorldPos{worldPos.x, hitPos.y + bottomOffset, worldPos.z};
+    if (ent.parentId != 0) {
+        if (const auto* parent = m_level.FindEntityById(ent.parentId)) {
+            const glm::mat4 pWorld = m_level.ComputeEntityWorldMatrix(*parent);
+            if (std::abs(glm::determinant(pWorld)) > 1e-8f) {
+                ent.position = glm::vec3(glm::inverse(pWorld) * glm::vec4(desiredWorldPos, 1.0f));
+                return true;
+            }
+        }
+    }
+    ent.position = desiredWorldPos;
+    return true;
+}
+
+void EditorApp::SnapSelectedEntitiesToGround() {
+    std::vector<uint32_t> targets = m_selectedEntityIds.empty()
+        ? (m_selectedEntityId != 0 ? std::vector<uint32_t>{m_selectedEntityId} : std::vector<uint32_t>{})
+        : m_selectedEntityIds;
+    if (targets.empty()) return;
+
+    const auto preUndo = CaptureEntityListUndo("Snap to Ground");
+    int snappedCount = 0;
+    for (uint32_t id : targets) {
+        for (auto& ent : m_level.entities) {
+            if (ent.id == id) {
+                if (SnapEntityToGround(ent)) {
+                    ++snappedCount;
+                }
+                break;
+            }
+        }
+    }
+    if (snappedCount > 0) {
+        PushUndoEntry(preUndo);
+        SetStatus("Snapped " + std::to_string(snappedCount) + " object(s) to ground.");
+    } else {
+        SetStatus("No ground collider surface found below selection.");
     }
 }
 

@@ -148,6 +148,7 @@ bool LoadWeaponConfigFromFile(const std::string& path, WeaponConfig& outConfig) 
         cfg.viewmodel.idleClipIndex = vm.value("idle_clip", cfg.viewmodel.idleClipIndex);
         cfg.viewmodel.fireClipIndex = vm.value("fire_clip", cfg.viewmodel.fireClipIndex);
         cfg.viewmodel.reloadClipIndex = vm.value("reload_clip", cfg.viewmodel.reloadClipIndex);
+        cfg.viewmodel.chargeClipIndex = vm.value("charge_clip", cfg.viewmodel.chargeClipIndex);
         cfg.viewmodel.equipClipIndex = vm.value("equip_clip", cfg.viewmodel.equipClipIndex);
         auto readRange = [&](const char* key, glm::vec2& dst) {
             if (vm.contains(key) && vm[key].is_array() && vm[key].size() == 2) {
@@ -157,6 +158,7 @@ bool LoadWeaponConfigFromFile(const std::string& path, WeaponConfig& outConfig) 
         readRange("idle_range", cfg.viewmodel.idleRange);
         readRange("fire_range", cfg.viewmodel.fireRange);
         readRange("reload_range", cfg.viewmodel.reloadRange);
+        readRange("charge_range", cfg.viewmodel.chargeRange);
         readRange("equip_range", cfg.viewmodel.equipRange);
         cfg.viewmodel.animSpeed = vm.value("anim_speed", cfg.viewmodel.animSpeed);
     } else {
@@ -261,10 +263,12 @@ bool SaveWeaponConfigToFile(const std::string& path, const WeaponConfig& config)
         {"idle_clip", config.viewmodel.idleClipIndex},
         {"fire_clip", config.viewmodel.fireClipIndex},
         {"reload_clip", config.viewmodel.reloadClipIndex},
+        {"charge_clip", config.viewmodel.chargeClipIndex},
         {"equip_clip", config.viewmodel.equipClipIndex},
         {"idle_range", {config.viewmodel.idleRange.x, config.viewmodel.idleRange.y}},
         {"fire_range", {config.viewmodel.fireRange.x, config.viewmodel.fireRange.y}},
         {"reload_range", {config.viewmodel.reloadRange.x, config.viewmodel.reloadRange.y}},
+        {"charge_range", {config.viewmodel.chargeRange.x, config.viewmodel.chargeRange.y}},
         {"equip_range", {config.viewmodel.equipRange.x, config.viewmodel.equipRange.y}},
         {"anim_speed", config.viewmodel.animSpeed}
     };

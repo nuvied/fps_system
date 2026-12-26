@@ -57,7 +57,9 @@ enum class UIBinding : uint8_t {
     HudGameModeBanner,
     HudAlertBanner,
     HudRadioComms,
-    HudKillFeed
+    HudKillFeed,
+    TouchCrouch,
+    MenuMultiplayer
 };
 
 inline const char* GetUIElementTypeName(UIElementType t) {
@@ -101,6 +103,8 @@ inline const char* GetUIBindingName(UIBinding b) {
         case UIBinding::HudAlertBanner:      return "HudAlertBanner";
         case UIBinding::HudRadioComms:       return "HudRadioComms";
         case UIBinding::HudKillFeed:         return "HudKillFeed";
+        case UIBinding::TouchCrouch:         return "TouchCrouch";
+        case UIBinding::MenuMultiplayer:     return "MenuMultiplayer";
     }
     return "None";
 }

@@ -30,9 +30,11 @@ struct TouchHudState {
     TouchButtonRect switchBtn  {0.50f, 0.90f, 0.14f, 0.10f};
     TouchButtonRect autoBtn    {0.90f, 0.14f, 0.12f, 0.09f};
     TouchButtonRect interactBtn{0.50f, 0.65f, 0.24f, 0.09f};
+    TouchButtonRect crouchBtn  {0.73f, 0.44f, 0.10f, 0.11f};
 
     bool fireDown = false;
     bool adsDown = false;
+    bool crouchDown = false;
     bool autoFireEnabled = false;
     bool interactAvailable = false;
 };

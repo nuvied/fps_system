@@ -49,6 +49,13 @@ private:
     bool m_keyS = false;
     bool m_keyA = false;
     bool m_keyD = false;
+    bool m_keySprint = false;
+
+    // Mobile auto-run (engages sprint after walking forward continuously) + slide-on-crouch grace
+    float m_touchWalkForwardSec = 0.0f;
+    bool m_touchAutoSprint = false;
+    bool m_touchSlideGrace = false;
+    uint64_t m_lastPollTicksNs = 0;
 
     // Mobile dual-zone touch state + dedicated button fingers
     bool m_moveTouchActive = false;

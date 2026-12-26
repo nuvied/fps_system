@@ -415,7 +415,7 @@
         0.20000000298023224,
         0.9200000166893005
       ],
-      "binding": 14,
+      "binding": 28,
       "fg_color": [
         0.8399999737739563,
         0.9399999976158142,
@@ -428,7 +428,7 @@
       "id": 8,
       "image_path": "",
       "mobile_only": false,
-      "name": "BtnMissions",
+      "name": "BtnMultiplayer",
       "native_size": [
         0.0,
         0.0
@@ -449,7 +449,7 @@
       ],
       "sprite_atlas_path": "",
       "sprite_name": "",
-      "text": "[ MISSION SELECT // ARMORY ]",
+      "text": "[ MULTIPLAYER // LAN & IP ]",
       "type": 4,
       "use_nine_slice": false,
       "uv_max": [

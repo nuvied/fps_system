@@ -285,6 +285,8 @@ UILayout CreateDefaultHudLayout() {
         {-24.0f, 20.0f}, {108.0f, 44.0f}, {0.35f, 0.42f, 0.50f, 0.35f}, {1, 1, 1, 0.92f}, "AUTO", 1.6f, true);
     add("BtnInteract", UIElementType::Button, UIBinding::TouchInteract, UIAnchorPreset::BottomCenter,
         {0.0f, -180.0f}, {220.0f, 54.0f}, {0.10f, 0.44f, 0.62f, 0.86f}, {0.96f, 0.99f, 1.0f, 1.0f}, "INTERACT", 1.8f, true);
+    add("BtnCrouch", UIElementType::Button, UIBinding::TouchCrouch, UIAnchorPreset::BottomRight,
+        {-166.0f, -282.0f}, {84.0f, 64.0f}, {0.42f, 0.56f, 0.78f, 0.34f}, {1.0f, 1.0f, 1.0f, 0.94f}, "CRCH", 1.55f, true);
 
     // Editable Tactical HUD Widgets (previously hardcoded in UIRenderer)
     add("ShieldBar", UIElementType::ProgressBar, UIBinding::HudShieldBar, UIAnchorPreset::BottomLeft,
@@ -376,11 +378,13 @@ UILayout CreateDefaultMainMenuLayout() {
     add("SubtitleText", UIElementType::Text, UIBinding::None, UIAnchorPreset::Center,
         {0.0f, -54.0f}, {420.0f, 28.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, {0.68f, 0.78f, 0.90f, 0.95f}, "CITY BLOCKS SKIRMISH", 1.8f);
 
-    // Play & Quit buttons
+    // Play, Multiplayer & Quit buttons
     add("BtnPlay", UIElementType::Button, UIBinding::MenuPlay, UIAnchorPreset::Center,
-        {0.0f, 26.0f}, {260.0f, 56.0f}, {0.20f, 0.74f, 0.46f, 0.95f}, {1.0f, 1.0f, 1.0f, 1.0f}, "PLAY", 2.4f);
+        {0.0f, 12.0f}, {260.0f, 52.0f}, {0.20f, 0.74f, 0.46f, 0.95f}, {1.0f, 1.0f, 1.0f, 1.0f}, "PLAY CAMPAIGN", 2.1f);
+    add("BtnMultiplayer", UIElementType::Button, UIBinding::MenuMultiplayer, UIAnchorPreset::Center,
+        {0.0f, 74.0f}, {260.0f, 48.0f}, {0.14f, 0.46f, 0.72f, 0.95f}, {0.94f, 0.98f, 1.0f, 1.0f}, "MULTIPLAYER", 2.0f);
     add("BtnQuit", UIElementType::Button, UIBinding::MenuQuit, UIAnchorPreset::Center,
-        {0.0f, 102.0f}, {260.0f, 48.0f}, {0.22f, 0.25f, 0.34f, 0.90f}, {0.90f, 0.93f, 0.98f, 1.0f}, "QUIT", 2.0f);
+        {0.0f, 132.0f}, {260.0f, 44.0f}, {0.22f, 0.25f, 0.34f, 0.90f}, {0.90f, 0.93f, 0.98f, 1.0f}, "QUIT", 1.9f);
 
     return layout;
 }

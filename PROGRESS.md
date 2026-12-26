@@ -162,6 +162,14 @@
   - **Android Touch Interact Button:** Added `UIBinding::TouchInteract` (`BtnInteract` in `hud.ui.json`) and `TouchHudState::interactBtn`/`interactAvailable`; on mobile/touch HUD, interaction prompts render as a tappable `INTERACT: <prompt>` button instead of a `[E]` keyboard prompt and trigger `interactPressed` on tap.
   - **Fully Editable Tactical HUD (`UILayout` + `UIRenderer` + `UI Layout Editor`):** Added `UIBinding` entries for all previously hardcoded HUD widgets (`HudShieldBar`, `HudGrenadeBadge`, `HudMissionObjective`, `HudRadar`, `HudCompass`, `HudInteractPrompt`, `HudGameModeBanner`, `HudAlertBanner`, `HudRadioComms`, `HudKillFeed`), added `EnsureDefaultHudWidgets()` + **Select Widget** dropdown + **`+ Add Missing HUD Widgets`** button in `MinimalEditor`, and updated `Assets/UI/hud.ui.json` so every HUD element can be repositioned, resized, recolored, or hidden in the UI Layout Editor.
   - **Weapon Live Tuner Run/Crouch Poses & ADS Recoil Suppression (`"FPSB"` v41):** Added per-weapon `runOffset`, `runRotationDeg`, `crouchOffset`, `crouchRotationDeg` (`ViewmodelVisualConfig`), and `adsRecoilMultiplier` (`RecoilConfig`) across Weapon JSON, `"FPSB"` v41 binary packing, `RecoilSpring::ApplyShotKick`, `Viewmodel::Update`, and `MinimalEditor` Live Weapon Tuner (with live PIE **Auto / Hip / ADS / Run / Crouch** pose preview toggles).
+- [x] **Android Movement Polish, 2-Stage Reload + Charge Anim (`"FPSB"` v42) & Slide i-Frames**
+  - **Android Toggle Zoom & Toggle Crouch + Auto-Run & Slide:** Converted mobile ADS to toggle, added editable `TouchCrouch` (`BtnCrouch`), added 1.25s forward auto-sprint on mobile touch joystick, and guaranteed tactical slide on tapping Crouch while running.
+  - **2-Stage Weapon Reload + Charge Animation (`"FPSB"` v42):** Added separate `chargeClipIndex` / `chargeRange` (`ViewmodelVisualConfig`, JSON + `"FPSB"` v42 + Live Weapon Tuner / Weapon Visual Editor); tactical reloads play `Reload -> Idle`, while empty reloads chain `Reload -> Charge -> Idle`.
+  - **Player & Enemy Slide i-Frames + Enemy Cover Slide:** Added `0.24s` player i-frames during tactical slide (`CharacterController::HasSlideIFrames` -> `CombatSystem::SetPlayerInvulnerable`) and enemy tactical slide-into-cover (`0.50s` burst with crouch lean and `0.22s` i-frames).
+- [x] **Phase 18: Multiplayer Foundation (ENet UDP, Listen & Headless Dedicated Server, LAN Discovery & Lobby)**
+  - **ENet Transport & LAN Discovery (`EngineCore/Network/NetProtocol.h`, `NetTransport.h`/`.cpp`):** Integrated `lsalzman/enet` (`v1.3.18`) for PC + Android NDK with dual channels (Reliable Ordered + Unreliable Sequenced), packed binary wire protocol (`C2S_Hello`, `S2C_Welcome`, `S2C_LobbyState`, `C2S_LobbyAction`, `S2C_MatchStart`, `C2S_PlayerState`, `S2C_WorldSnapshot`, `C2S/S2C_FireEvent`, `S2C_DamageEvent`, `S2C_RespawnEvent`, `S2C_MatchEnd`), and non-blocking UDP `:27016` LAN broadcast discovery.
+  - **Authoritative `NetSession` & Headless `GameServer` (`EngineCore/Network/NetSession.h`/`.cpp`, `GameServer/`):** Shared authoritative server state machine supporting **Listen Server (Host & Play)** inside `GameRuntime` and standalone headless **`GameServer.exe`** (`--port`, `--mode tdm|ffa|coop`, `--scene`, `--name`) with 30 Hz world snapshots, team balancing, server-side armor/HP/kill/score validation, and 3s respawns.
+  - **Multiplayer Lobby & Remote Players (`GameRuntime` + `UIRenderer` + `main_menu.ui.json`):** Added `[ MULTIPLAYER // LAN & IP ]` on Main Menu (`UIBinding::MenuMultiplayer`), full tactical Multiplayer Lobby (Host LAN/IP, Direct IP Join, live Auto-Scanned LAN Server browser, Mode/Map pickers, Squad Roster, Ready/Team/Launch controls), interpolated remote player rendering, Jolt remote player head/torso hitboxes, and replicated tracers/audio/damage/killfeed/scoreboard.
 
 ---
 
@@ -184,7 +192,7 @@
 ---
 
 ## Planned / Next Up
-- [ ] **Phases 18–20: Expandable Multiplayer (Co-op & PvP):** UDP transport (`ENet`/`GameNetworkingSockets`), headless `GameServer` + Listen Server, client-side prediction & server-side lag compensation (hitbox rewind), Co-op PvE & PvP modes, and LAN/IP host-join lobby.
+- [ ] **Phase 19–20: Multiplayer Polish (Co-op AI Sync & Server-Side Lag Compensation):** Replicate `CombatSystem` AI enemies & waves across clients in Co-op PvE, add server-side hitbox history rewind for lag-compensated PvP hit validation, replace placeholder remote player boxes with rigged soldier models + animations, and add custom IP text entry on mobile/PC.
 
 ---
 

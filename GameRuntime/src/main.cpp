@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Core/ScreenEffects.h"
 #include "Navigation/NavMesh.h"
+#include "Network/NetSession.h"
 #include "Physics/CharacterController.h"
 #include "Physics/PhysicsWorld.h"
 #include "Platform/AimAssist.h"
@@ -60,6 +61,7 @@ namespace {
 enum class MatchState {
     MainMenu,
     LevelSelect,
+    MultiplayerLobby,
     Loadout,
     Playing,
     Paused,
@@ -241,6 +243,12 @@ protected:
         if (!m_scene.InitializeResources()) {
             FPS_LOG_ERROR("LevelScene resources initialization failed");
             return false;
+        }
+        m_remoteBodyMesh = fps::renderer::Mesh::CreateBox({0.52f, 1.15f, 0.34f}, 1.0f);
+        m_remoteHeadMesh = fps::renderer::Mesh::CreateBox({0.30f, 0.30f, 0.30f}, 1.0f);
+        {
+            const uint8_t whitePx[4] = {255, 255, 255, 255};
+            m_remoteTex.CreateRGBA8(1, 1, whitePx, false);
         }
 
         PresentLoadingScreen("LOADING ENEMY CHARACTER...", 0.20f);
@@ -640,6 +648,25 @@ protected:
         });
     }
 
+    [[nodiscard]] bool IsMultiplayerPvP() const {
+        return m_netSession.IsActive() && m_netSession.GetMatchMode() != fps::net::NetMatchMode::CoopPvE;
+    }
+
+    void PushLevelSpawnPointsToNetSession() {
+        std::vector<fps::net::NetSpawnPoint> spawns;
+        for (const auto& e : m_level.entities) {
+            if (e.type != fps::scene::EntityType::PlayerSpawn) continue;
+            if (!m_level.IsEntityEffectivelyEnabled(e)) continue;
+            const glm::mat4 world = m_level.ComputeEntityWorldMatrix(e);
+            fps::net::NetSpawnPoint sp{};
+            sp.position = glm::vec3(world[3]);
+            sp.yaw = glm::radians(e.rotationDeg.y);
+            sp.team = static_cast<fps::net::NetTeam>(std::min<uint8_t>(e.spawnTeam, 2u));
+            spawns.push_back(sp);
+        }
+        m_netSession.SetSpawnPoints(std::move(spawns));
+    }
+
     void RestartMatch(bool enterPlaying) {
         m_killCount = 0;
         m_headshotCount = 0;
@@ -648,34 +675,54 @@ protected:
         m_vfx.Reset();
         m_grenades.Reset();
         m_gameplay.RestoreDoorTransforms(m_level);
-        FPS_LOG_INFO("[Load] Building gameplay from level...");
-        fps::core::FlushLogFile();
-        m_gameplay.BuildFromLevel(m_level, &m_physics);
-        FPS_LOG_INFO("[Load] Spawning combat agents...");
-        fps::core::FlushLogFile();
-        m_combat.SetDifficulty(m_difficulty);
-        m_combat.SpawnFromLevel(m_physics, m_level);
-        if (!m_gameplay.GetObjectives().empty()) {
-            glm::vec3 objPts[8];
-            const int oc = std::min(static_cast<int>(m_gameplay.GetObjectives().size()), 8);
-            for (int oi = 0; oi < oc; ++oi) objPts[oi] = m_gameplay.GetObjectives()[static_cast<size_t>(oi)].center;
-            m_combat.SetObjectiveTargets(objPts, oc);
+
+        const bool isPvP = IsMultiplayerPvP();
+        if (isPvP) {
+            // PvP Mode: strictly exclude campaign objectives, extraction points, cutscenes, triggers, and campaign AI
+            m_gameplay.Reset();
+            m_combat.ClearAgents();
+            m_gameMode.reset();
+            PushLevelSpawnPointsToNetSession();
+        } else {
+            FPS_LOG_INFO("[Load] Building gameplay from level...");
+            fps::core::FlushLogFile();
+            m_gameplay.BuildFromLevel(m_level, &m_physics);
+            FPS_LOG_INFO("[Load] Spawning combat agents...");
+            fps::core::FlushLogFile();
+            m_combat.SetDifficulty(m_difficulty);
+            m_combat.SpawnFromLevel(m_physics, m_level);
+            if (!m_gameplay.GetObjectives().empty()) {
+                glm::vec3 objPts[8];
+                const int oc = std::min(static_cast<int>(m_gameplay.GetObjectives().size()), 8);
+                for (int oi = 0; oi < oc; ++oi) objPts[oi] = m_gameplay.GetObjectives()[static_cast<size_t>(oi)].center;
+                m_combat.SetObjectiveTargets(objPts, oc);
+            }
         }
         FPS_LOG_INFO("[Load] Initializing player & weapons...");
         fps::core::FlushLogFile();
-        m_player.Initialize(m_physics, m_scene.FindPlayerSpawn(m_level));
+        glm::vec3 initialSpawn = m_scene.FindPlayerSpawn(m_level);
+        float initialYaw = 0.0f;
+        if (isPvP) {
+            if (const auto* lp = m_netSession.FindPlayer(m_netSession.GetLocalPlayerId())) {
+                initialSpawn = lp->pos;
+                initialYaw = lp->yaw;
+            }
+        }
+        m_player.Initialize(m_physics, initialSpawn);
 
         RebuildWeaponsFromLoadout(true);
 
-        // Start level-configured GameMode (FiringRange / CoopWaves / TeamDeathmatch / FreeForAll / Domination / Campaign)
-        m_gameMode = fps::gameplay::CreateGameMode(m_level.gameMode);
-        if (m_gameMode) {
-            m_gameMode->OnMatchStart(m_level.gameMode, m_combat.GetAliveEnemyCount());
-            m_gameMode->SetHasLevelEndPoint(m_gameplay.HasLevelEndPoint());
-            m_combat.SetAutoRespawn(m_gameMode->GetStatus().enemiesAutoRespawn);
-            const bool lockEnd = (m_level.gameMode.type == fps::gameplay::GameModeType::Campaign &&
-                                  !m_gameMode->GetStatus().objectivesComplete);
-            m_gameplay.SetLevelEndUnlocked(!lockEnd);
+        // Start level-configured GameMode only for Single-Player / Co-op PvE
+        if (!isPvP) {
+            m_gameMode = fps::gameplay::CreateGameMode(m_level.gameMode);
+            if (m_gameMode) {
+                m_gameMode->OnMatchStart(m_level.gameMode, m_combat.GetAliveEnemyCount());
+                m_gameMode->SetHasLevelEndPoint(m_gameplay.HasLevelEndPoint());
+                m_combat.SetAutoRespawn(m_gameMode->GetStatus().enemiesAutoRespawn);
+                const bool lockEnd = (m_level.gameMode.type == fps::gameplay::GameModeType::Campaign &&
+                                      !m_gameMode->GetStatus().objectivesComplete);
+                m_gameplay.SetLevelEndUnlocked(!lockEnd);
+            }
         }
         int defaultSlot = -1;
         for (int wi = 0; wi < static_cast<int>(m_level.weapons.size()); ++wi) {
@@ -690,11 +737,13 @@ protected:
             m_weapons.EquipSlot(0, true);
         }
 
-        m_camera.SetYawPitch(0.0f, 0.0f);
+        m_camera.SetYawPitch(initialYaw, 0.0f);
         m_camera.SetPosition(m_player.GetInterpolatedEyePosition(1.0f));
         if (enterPlaying) {
             m_matchState = MatchState::Playing;
-            m_gameplay.StartIntroCutsceneIfAny();
+            if (!isPvP) {
+                m_gameplay.StartIntroCutsceneIfAny();
+            }
             m_screenEffects.StartFadeIn(0.40f);
             GetWindow().SetRelativeMouseMode(true);
         }
@@ -827,9 +876,10 @@ protected:
             FPS_LOG_INFO("[Settings] Render Scale: %d%%", static_cast<int>(m_renderScale * 100.0f + 0.5f));
         }
 
-        // Loop menu music during pre-match menus (MainMenu / LevelSelect / pre-deploy Loadout)
+        // Loop menu music during pre-match menus (MainMenu / LevelSelect / MultiplayerLobby / pre-deploy Loadout)
         const bool wantMenuMusic = (m_matchState == MatchState::MainMenu ||
                                     m_matchState == MatchState::LevelSelect ||
+                                    m_matchState == MatchState::MultiplayerLobby ||
                                     (m_matchState == MatchState::Loadout && !m_loadoutFromPause));
         const bool wantBattleAmbiance = (m_matchState == MatchState::Playing);
         if (wantMenuMusic) {
@@ -851,6 +901,11 @@ protected:
                     static_cast<float>(dw), static_cast<float>(dh));
                 if (hit == fps::ui::UIBinding::MenuPlay) {
                     playRequested = true;
+                } else if (hit == fps::ui::UIBinding::MenuMultiplayer) {
+                    m_netSession.StartLanDiscovery();
+                    m_matchState = MatchState::MultiplayerLobby;
+                    m_audio.Play2D(fps::audio::SoundId::Equip, 0.50f, 0.02f);
+                    return;
                 } else if (hit == fps::ui::UIBinding::MenuQuit) {
                     SDL_Event quitEv{};
                     quitEv.type = SDL_EVENT_QUIT;
@@ -898,6 +953,75 @@ protected:
                 m_loadoutFromPause = false;
                 m_matchState = MatchState::Loadout;
                 return;
+            }
+            return;
+        }
+        if (m_matchState == MatchState::MultiplayerLobby) {
+            m_netSession.FixedUpdate(fixedDt);
+
+            std::string netScene;
+            fps::net::NetMatchMode netMode = fps::net::NetMatchMode::PvP_TDM;
+            if (m_netSession.ConsumeMatchStart(netScene, netMode)) {
+                const int targetIdx = FindProjectSceneIndexByName(netScene);
+                if (!m_levelLoaded || m_activeSceneIndex != targetIdx) {
+                    LoadSceneAtIndex(targetIdx, false);
+                }
+                m_activeMissionIndex = -1;
+                RestartMatch(true);
+                SyncRemotePlayerHitboxes();
+                return;
+            }
+
+            if (input.uiClickPressed) {
+                int dw = 1280, dh = 720;
+                GetWindow().GetDrawableSize(dw, dh);
+                using MAct = fps::ui::MultiplayerMenuAction;
+                const auto& lanSrvs = m_netSession.GetDiscoveredServers();
+                const MAct act = fps::ui::UIRenderer::HitTestMultiplayerMenu(
+                    dw, dh, m_netSession.IsActive(), m_netSession.IsServer(),
+                    static_cast<int>(lanSrvs.size()), input.uiClickPos.x, input.uiClickPos.y);
+                if (act == MAct::Back) {
+                    m_netSession.Disconnect();
+                    m_netSession.StopLanDiscovery();
+                    m_matchState = MatchState::MainMenu;
+                    m_audio.Play2D(fps::audio::SoundId::DryFire, 0.45f, 0.02f);
+                    return;
+                } else if (act == MAct::HostLan) {
+                    const std::string hostScene = (m_hasProject && !m_project.scenes.empty())
+                        ? m_project.scenes[static_cast<size_t>(m_mpSceneIdx % m_project.scenes.size())].name
+                        : "CityBlocks";
+                    m_netSession.StartListenServer("Operator_Host", hostScene, fps::net::NetMatchMode::PvP_TDM);
+                    m_audio.Play2D(fps::audio::SoundId::Equip, 0.55f, 0.02f);
+                } else if (act == MAct::JoinDirect) {
+                    m_netSession.ConnectToServer("Operator_Client", m_mpDirectIp, fps::net::kDefaultServerPort);
+                    m_audio.Play2D(fps::audio::SoundId::Equip, 0.55f, 0.02f);
+                } else if (act == MAct::Disconnect) {
+                    m_netSession.Disconnect();
+                    m_netSession.StartLanDiscovery();
+                    m_audio.Play2D(fps::audio::SoundId::DryFire, 0.45f, 0.02f);
+                } else if (act == MAct::CycleMode) {
+                    m_netSession.CycleMatchMode();
+                    m_audio.Play2D(fps::audio::SoundId::DryFire, 0.45f, 0.02f);
+                } else if (act == MAct::CycleScene && m_hasProject && !m_project.scenes.empty()) {
+                    m_mpSceneIdx = (m_mpSceneIdx + 1) % static_cast<int>(m_project.scenes.size());
+                    m_netSession.SetSceneName(m_project.scenes[static_cast<size_t>(m_mpSceneIdx)].name);
+                    m_audio.Play2D(fps::audio::SoundId::DryFire, 0.45f, 0.02f);
+                } else if (act == MAct::ToggleReady) {
+                    m_netSession.ToggleReady();
+                    m_audio.Play2D(fps::audio::SoundId::DryFire, 0.45f, 0.02f);
+                } else if (act == MAct::SwitchTeam) {
+                    m_netSession.SwitchTeam();
+                    m_audio.Play2D(fps::audio::SoundId::DryFire, 0.45f, 0.02f);
+                } else if (act == MAct::StartMatch) {
+                    m_netSession.StartMatch();
+                    m_audio.Play2D(fps::audio::SoundId::Equip, 0.60f, 0.02f);
+                } else if (act >= MAct::JoinLan0 && act <= MAct::JoinLan3) {
+                    const size_t idx = static_cast<size_t>(static_cast<uint8_t>(act) - static_cast<uint8_t>(MAct::JoinLan0));
+                    if (idx < lanSrvs.size()) {
+                        m_netSession.ConnectToServer("Operator_LAN", lanSrvs[idx].ip, lanSrvs[idx].port);
+                        m_audio.Play2D(fps::audio::SoundId::Equip, 0.55f, 0.02f);
+                    }
+                }
             }
             return;
         }
@@ -1018,6 +1142,10 @@ protected:
                         RestartMatch(true);
                         return;
                     case Act::QuitToMenu:
+                        if (m_netSession.IsActive()) {
+                            ClearRemotePlayerHitboxes();
+                            m_netSession.Disconnect();
+                        }
                         m_matchState = MatchState::MainMenu;
                         GetWindow().SetRelativeMouseMode(false);
                         return;
@@ -1140,6 +1268,7 @@ protected:
             input.sprintHeld,
             m_weapons.GetMoveSpeedMultiplier(),
             input.crouchHeld);
+        m_combat.SetPlayerInvulnerable(m_player.HasSlideIFrames());
 
         if (m_player.ConsumeFootstep()) {
             m_audio.Play2D(fps::audio::SoundId::Footstep, m_player.IsCrouching() ? 0.20f : 0.40f, 0.12f);
@@ -1235,6 +1364,26 @@ protected:
             m_eventBus.Publish(fe);
             const glm::vec3 suppImpact = fe.hasHitPoint ? fe.hitPoint : (m_camera.GetPosition() + m_camera.GetForward() * 45.0f);
             m_combat.NotifyPlayerShot(m_camera.GetPosition(), suppImpact, active.config.isSuppressed);
+
+            // Replicate shot & remote player hits in Multiplayer
+            if (m_netSession.IsActive()) {
+                uint8_t hitRemoteId = 0;
+                bool hitHs = false;
+                float hitDmg = active.config.ballistics.damage;
+                for (int hi = 0; hi < stepOut.hitCount; ++hi) {
+                    const auto& h = stepOut.hits[hi];
+                    if (h.valid && h.hitTarget && h.entityId >= 950000u && h.entityId < 950100u) {
+                        hitRemoteId = static_cast<uint8_t>(h.entityId - 950000u);
+                        hitHs = (h.zone == fps::physics::HitboxZone::Head);
+                        hitDmg = h.finalDamage;
+                        break;
+                    }
+                }
+                m_netSession.SubmitLocalFireEvent(
+                    fe.origin, fe.direction, fe.hasHitPoint, fe.hitPoint,
+                    hitRemoteId, hitHs, hitDmg,
+                    static_cast<uint8_t>(std::max(0, m_weapons.GetActiveSlot())));
+            }
         }
         if (stepOut.dryFired && m_weapons.HasActiveWeapon()) {
             const auto& au = m_weapons.GetActiveWeapon().config.audio;
@@ -1266,7 +1415,11 @@ protected:
             if (!hit.valid) continue;
 
             if (hit.hitTarget) {
-                if (m_gameplay.ApplyBarrelHit(m_physics, hit.entityId, hit.finalDamage)) {
+                if (hit.entityId >= 950000u && hit.entityId < 950100u) {
+                    // Remote multiplayer player hit — validated by server via SubmitLocalFireEvent
+                    m_hitmarkerTimer = 0.18f;
+                    m_hitmarkerHeadshot = (hit.zone == fps::physics::HitboxZone::Head);
+                } else if (m_gameplay.ApplyBarrelHit(m_physics, hit.entityId, hit.finalDamage)) {
                     m_eventBus.Publish(fps::core::HitConfirmedEvent{
                         .entityId = hit.entityId,
                         .zone = hit.zone,
@@ -1480,6 +1633,76 @@ protected:
         }
         m_hitmarkerTimer = std::max(0.0f, m_hitmarkerTimer - fixedDt);
         m_scene.FixedUpdate(fixedDt);
+
+        // Multiplayer tick: send local state, sync remote player hitboxes, apply replicated shots/damage/respawns
+        if (m_netSession.IsActive()) {
+            uint8_t netFlags = fps::net::NetFlag_Alive;
+            if (m_player.IsCrouching()) netFlags |= fps::net::NetFlag_Crouching;
+            if (input.sprintHeld)       netFlags |= fps::net::NetFlag_Sprinting;
+            if (m_player.IsSliding())   netFlags |= fps::net::NetFlag_Sliding;
+            if (m_weapons.GetAdsAlpha() > 0.35f) netFlags |= fps::net::NetFlag_Ads;
+            if (stepOut.firedShot)      netFlags |= fps::net::NetFlag_Firing;
+            if (m_weapons.GetState() == fps::shooting::WeaponState::Reloading) netFlags |= fps::net::NetFlag_Reloading;
+
+            m_netSession.SubmitLocalPlayerState(
+                m_player.GetInterpolatedPosition(1.0f),
+                glm::vec3{0.0f},
+                m_camera.GetYaw(),
+                m_camera.GetPitch(),
+                netFlags,
+                static_cast<uint8_t>(std::max(0, m_weapons.GetActiveSlot())));
+            m_netSession.FixedUpdate(fixedDt);
+            SyncRemotePlayerHitboxes();
+
+            fps::net::NetReplicatedShot repShots[8];
+            const int rShotCount = m_netSession.ConsumeReplicatedShots(repShots, 8);
+            for (int si = 0; si < rShotCount; ++si) {
+                const auto& rs = repShots[si];
+                const glm::vec3 endPt = rs.hasHit ? rs.hitPoint : (rs.origin + rs.dir * 80.0f);
+                m_vfx.SpawnTracer(rs.origin, endPt);
+                m_audio.PlaySpatial(fps::audio::SoundId::ShotRifle, rs.origin, 0.85f, 0.06f, 55.0f);
+            }
+
+            fps::net::NetReplicatedDamage repDmgs[8];
+            const int rDmgCount = m_netSession.ConsumeReplicatedDamages(repDmgs, 8);
+            for (int di = 0; di < rDmgCount; ++di) {
+                const auto& rd = repDmgs[di];
+                if (rd.victimId == m_netSession.GetLocalPlayerId()) {
+                    m_combat.ApplyDamageToPlayer(m_eventBus, rd.damage, rd.sourcePos, m_camera.GetPosition());
+                } else if (rd.attackerId == m_netSession.GetLocalPlayerId()) {
+                    m_hitmarkerTimer = 0.22f;
+                    m_hitmarkerHeadshot = rd.isHeadshot;
+                    if (rd.isKill) {
+                        ++m_killCount;
+                        const auto* vp = m_netSession.FindPlayer(rd.victimId);
+                        std::string msg = "ELIMINATED " + (vp ? vp->name : ("PLAYER #" + std::to_string(rd.victimId)));
+                        if (rd.isHeadshot) msg += " [HS]";
+                        m_killFeed.insert(m_killFeed.begin(), {std::move(msg), rd.isHeadshot, 4.2f});
+                        if (m_killFeed.size() > 4) m_killFeed.resize(4);
+                    }
+                }
+            }
+
+            fps::net::NetReplicatedRespawn repResps[8];
+            const int rRespCount = m_netSession.ConsumeReplicatedRespawns(repResps, 8);
+            if (rRespCount > 0) {
+                for (int ri = 0; ri < rRespCount; ++ri) {
+                    if (repResps[ri].playerId == m_netSession.GetLocalPlayerId()) {
+                        m_player.Initialize(m_physics, repResps[ri].spawnPos);
+                        m_camera.SetYawPitch(repResps[ri].yaw, 0.0f);
+                        m_combat.RestorePlayerState(100.0f, 50.0f);
+                        m_screenEffects.StartFadeIn(0.35f, {0.35f, 0.04f, 0.04f});
+                    }
+                }
+            }
+
+            fps::net::NetTeam winTeam = fps::net::NetTeam::None;
+            uint8_t winPlayer = 0;
+            if (m_netSession.ConsumeMatchEnd(winTeam, winPlayer)) {
+                m_matchState = MatchState::LevelClear;
+                GetWindow().SetRelativeMouseMode(false);
+            }
+        }
     }
 
     void OnRender(float alpha) override {
@@ -1516,6 +1739,9 @@ protected:
             m_gameplay.SubmitDraws(m_renderer);
             m_grenades.SubmitDraws(m_renderer);
             m_combat.SubmitDraws(m_renderer, &m_level.lightProbes);
+            if (m_netSession.IsActive()) {
+                SubmitRemotePlayerDraws();
+            }
             m_vfx.SubmitDraws(m_renderer);
             if (!inCutscene && (m_matchState == MatchState::Playing || m_matchState == MatchState::Paused ||
                 (m_matchState == MatchState::Loadout && m_loadoutFromPause))) {
@@ -1618,7 +1844,21 @@ protected:
             cfb.killFeed = m_killFeed.empty() ? nullptr : m_killFeed.data();
             cfb.killFeedCount = static_cast<int>(m_killFeed.size());
             m_uiRenderer.RenderCombatFeedback(dw, dh, cfb);
-            if (m_gameMode) {
+            if (m_netSession.IsActive()) {
+                char mpBanner[96];
+                if (m_netSession.GetMatchMode() == fps::net::NetMatchMode::PvP_TDM) {
+                    std::snprintf(mpBanner, sizeof(mpBanner), "TDM  |  BLUE %d  -  %d RED  (FIRST TO %u)",
+                                  m_netSession.GetBlueScore(), m_netSession.GetRedScore(),
+                                  static_cast<unsigned>(m_netSession.GetScoreLimit()));
+                } else if (m_netSession.GetMatchMode() == fps::net::NetMatchMode::PvP_FFA) {
+                    std::snprintf(mpBanner, sizeof(mpBanner), "FREE FOR ALL  |  KILLS: %d / %u",
+                                  m_killCount, static_cast<unsigned>(m_netSession.GetScoreLimit()));
+                } else {
+                    std::snprintf(mpBanner, sizeof(mpBanner), "CO-OP SQUAD  |  %zu OPERATORS ONLINE",
+                                  m_netSession.GetPlayers().size());
+                }
+                m_uiRenderer.RenderGameModeBanner(dw, dh, mpBanner);
+            } else if (m_gameMode) {
                 const auto& st = m_gameMode->GetStatus();
                 m_uiRenderer.RenderGameModeBanner(dw, dh, st.bannerText.c_str(), st.subBannerText.c_str());
             }
@@ -1712,69 +1952,88 @@ protected:
 
             // Top-left Mission Objective Tracker & Tactical Radar (hidden when F3 profiler is open)
             if (!GetInput().IsProfilerVisible()) {
-                fps::ui::MissionTrackerState mt{};
-                char detailBuf[64] = {};
-                const auto& scriptedObj = m_gameplay.GetScriptedObjectiveText();
-                const int aliveHostiles = m_combat.GetAliveEnemyCount();
-                bool extractionUnlocked = false;
-                for (const auto& le : m_gameplay.GetLevelEnds()) {
-                    if (le.unlocked) { extractionUnlocked = true; break; }
+                if (!IsMultiplayerPvP()) {
+                    fps::ui::MissionTrackerState mt{};
+                    char detailBuf[64] = {};
+                    const auto& scriptedObj = m_gameplay.GetScriptedObjectiveText();
+                    const int aliveHostiles = m_combat.GetAliveEnemyCount();
+                    bool extractionUnlocked = false;
+                    for (const auto& le : m_gameplay.GetLevelEnds()) {
+                        if (le.unlocked) { extractionUnlocked = true; break; }
+                    }
+                    if (scriptedObj.active && !scriptedObj.title.empty()) {
+                        mt.objectiveTitle = scriptedObj.title.c_str();
+                        mt.objectiveDetail = scriptedObj.detail.c_str();
+                        mt.isExtractionReady = scriptedObj.completed;
+                    } else if (extractionUnlocked && m_gameplay.HasLevelEndPoint() && aliveHostiles == 0) {
+                        mt.objectiveTitle = "OBJECTIVE: REACH EXTRACTION";
+                        std::snprintf(detailBuf, sizeof(detailBuf), "PROCEED TO GREEN WAYPOINT");
+                        mt.isExtractionReady = true;
+                        mt.objectiveDetail = detailBuf;
+                    } else if (!m_gameplay.GetObjectives().empty()) {
+                        mt.objectiveTitle = "OBJECTIVE: CAPTURE ZONES";
+                        std::snprintf(detailBuf, sizeof(detailBuf), "HOSTILES ACTIVE: %d", aliveHostiles);
+                        mt.objectiveDetail = detailBuf;
+                    } else {
+                        mt.objectiveTitle = "OBJECTIVE: ELIMINATE HOSTILES";
+                        std::snprintf(detailBuf, sizeof(detailBuf), "REMAINING: %d  |  KILLS: %d", aliveHostiles, m_killCount);
+                        mt.objectiveDetail = detailBuf;
+                    }
+                    m_uiRenderer.RenderMissionTracker(dw, dh, mt);
                 }
-                if (scriptedObj.active && !scriptedObj.title.empty()) {
-                    mt.objectiveTitle = scriptedObj.title.c_str();
-                    mt.objectiveDetail = scriptedObj.detail.c_str();
-                    mt.isExtractionReady = scriptedObj.completed;
-                } else if (extractionUnlocked && m_gameplay.HasLevelEndPoint() && aliveHostiles == 0) {
-                    mt.objectiveTitle = "OBJECTIVE: REACH EXTRACTION";
-                    std::snprintf(detailBuf, sizeof(detailBuf), "PROCEED TO GREEN WAYPOINT");
-                    mt.isExtractionReady = true;
-                    mt.objectiveDetail = detailBuf;
-                } else if (!m_gameplay.GetObjectives().empty()) {
-                    mt.objectiveTitle = "OBJECTIVE: CAPTURE ZONES";
-                    std::snprintf(detailBuf, sizeof(detailBuf), "HOSTILES ACTIVE: %d", aliveHostiles);
-                    mt.objectiveDetail = detailBuf;
-                } else {
-                    mt.objectiveTitle = "OBJECTIVE: ELIMINATE HOSTILES";
-                    std::snprintf(detailBuf, sizeof(detailBuf), "REMAINING: %d  |  KILLS: %d", aliveHostiles, m_killCount);
-                    mt.objectiveDetail = detailBuf;
-                }
-                m_uiRenderer.RenderMissionTracker(dw, dh, mt);
 
                 fps::ui::RadarBlip blips[48];
                 int blipCount = 0;
-                for (const auto& ag : m_combat.GetAgents()) {
-                    if (blipCount >= 48) break;
-                    if (!ag.health.alive) continue;
-                    blips[blipCount].worldX = ag.position.x;
-                    blips[blipCount].worldZ = ag.position.z;
-                    blips[blipCount].kind = (ag.team == fps::scene::AgentTeam::Friendly) ? 1 : 0;
-                    blips[blipCount].pulsing = (ag.state == fps::scene::AiState::Engage || ag.state == fps::scene::AiState::PeekAndShoot);
-                    ++blipCount;
-                }
-                for (const auto& le : m_gameplay.GetLevelEnds()) {
-                    if (blipCount >= 48) break;
-                    if (!le.unlocked) continue;
-                    blips[blipCount].worldX = le.center.x;
-                    blips[blipCount].worldZ = le.center.z;
-                    blips[blipCount].kind = 2;
-                    blips[blipCount].pulsing = true;
-                    ++blipCount;
-                }
-                for (const auto& oz : m_gameplay.GetObjectives()) {
-                    if (blipCount >= 48) break;
-                    blips[blipCount].worldX = oz.center.x;
-                    blips[blipCount].worldZ = oz.center.z;
-                    blips[blipCount].kind = 3;
-                    blips[blipCount].pulsing = oz.contested;
-                    ++blipCount;
-                }
-                for (const auto& sm : m_gameplay.GetScriptedMarkers()) {
-                    if (blipCount >= 48) break;
-                    blips[blipCount].worldX = sm.worldPos.x;
-                    blips[blipCount].worldZ = sm.worldPos.z;
-                    blips[blipCount].kind = (sm.kind == 0) ? 2 : ((sm.kind == 2) ? 0 : 3);
-                    blips[blipCount].pulsing = true;
-                    ++blipCount;
+                if (IsMultiplayerPvP()) {
+                    const auto* localP = m_netSession.FindPlayer(m_netSession.GetLocalPlayerId());
+                    const fps::net::NetTeam myTeam = localP ? localP->team : fps::net::NetTeam::None;
+                    for (const auto& rp : m_netSession.GetPlayers()) {
+                        if (blipCount >= 48) break;
+                        if (rp.playerId == m_netSession.GetLocalPlayerId() || !rp.alive) continue;
+                        const bool isTeammate = (m_netSession.GetMatchMode() == fps::net::NetMatchMode::PvP_TDM &&
+                                                 myTeam != fps::net::NetTeam::None && rp.team == myTeam);
+                        const glm::vec3 rpos = m_netSession.GetInterpolatedPlayerPos(rp);
+                        blips[blipCount].worldX = rpos.x;
+                        blips[blipCount].worldZ = rpos.z;
+                        blips[blipCount].kind = isTeammate ? 1 : 0;
+                        blips[blipCount].pulsing = (rp.flags & fps::net::NetFlag_Firing) != 0;
+                        ++blipCount;
+                    }
+                } else {
+                    for (const auto& ag : m_combat.GetAgents()) {
+                        if (blipCount >= 48) break;
+                        if (!ag.health.alive) continue;
+                        blips[blipCount].worldX = ag.position.x;
+                        blips[blipCount].worldZ = ag.position.z;
+                        blips[blipCount].kind = (ag.team == fps::scene::AgentTeam::Friendly) ? 1 : 0;
+                        blips[blipCount].pulsing = (ag.state == fps::scene::AiState::Engage || ag.state == fps::scene::AiState::PeekAndShoot);
+                        ++blipCount;
+                    }
+                    for (const auto& le : m_gameplay.GetLevelEnds()) {
+                        if (blipCount >= 48) break;
+                        if (!le.unlocked) continue;
+                        blips[blipCount].worldX = le.center.x;
+                        blips[blipCount].worldZ = le.center.z;
+                        blips[blipCount].kind = 2;
+                        blips[blipCount].pulsing = true;
+                        ++blipCount;
+                    }
+                    for (const auto& oz : m_gameplay.GetObjectives()) {
+                        if (blipCount >= 48) break;
+                        blips[blipCount].worldX = oz.center.x;
+                        blips[blipCount].worldZ = oz.center.z;
+                        blips[blipCount].kind = 3;
+                        blips[blipCount].pulsing = oz.contested;
+                        ++blipCount;
+                    }
+                    for (const auto& sm : m_gameplay.GetScriptedMarkers()) {
+                        if (blipCount >= 48) break;
+                        blips[blipCount].worldX = sm.worldPos.x;
+                        blips[blipCount].worldZ = sm.worldPos.z;
+                        blips[blipCount].kind = (sm.kind == 0) ? 2 : ((sm.kind == 2) ? 0 : 3);
+                        blips[blipCount].pulsing = true;
+                        ++blipCount;
+                    }
                 }
                 const glm::vec3 camPos = m_camera.GetPosition();
                 m_uiRenderer.RenderRadar(dw, dh, camPos.x, camPos.z, m_camera.GetYaw(), blips, blipCount, 45.0f, m_combatHudPulse);
@@ -1819,6 +2078,44 @@ protected:
                 entries[0].bestTimeSec = rec ? rec->bestTimeSec : 0.0f;
             }
             m_uiRenderer.RenderLevelSelectMenu(dw, dh, entries, count, m_pendingSceneIndex);
+        } else if (m_matchState == MatchState::MultiplayerLobby) {
+            fps::ui::MultiplayerMenuState ms{};
+            ms.inSession = m_netSession.IsActive();
+            ms.isHost = m_netSession.IsServer();
+            ms.statusText = m_netSession.GetStatusText().c_str();
+            ms.modeName = fps::net::GetNetMatchModeName(m_netSession.GetMatchMode());
+            ms.sceneName = m_netSession.GetSceneName().c_str();
+            ms.directIp = m_mpDirectIp.c_str();
+
+            const auto& lanSrvs = m_netSession.GetDiscoveredServers();
+            fps::ui::MultiplayerLanEntry lanEntries[4];
+            const int lanCnt = std::min<int>(static_cast<int>(lanSrvs.size()), 4);
+            for (int i = 0; i < lanCnt; ++i) {
+                lanEntries[i].hostName = lanSrvs[static_cast<size_t>(i)].hostName.c_str();
+                lanEntries[i].ip = lanSrvs[static_cast<size_t>(i)].ip.c_str();
+                lanEntries[i].sceneName = lanSrvs[static_cast<size_t>(i)].sceneName.c_str();
+                lanEntries[i].modeName = fps::net::GetNetMatchModeName(lanSrvs[static_cast<size_t>(i)].matchMode);
+                lanEntries[i].playerCount = lanSrvs[static_cast<size_t>(i)].playerCount;
+                lanEntries[i].maxPlayers = lanSrvs[static_cast<size_t>(i)].maxPlayers;
+            }
+            ms.lanServers = lanCnt > 0 ? lanEntries : nullptr;
+            ms.lanServerCount = lanCnt;
+
+            const auto& players = m_netSession.GetPlayers();
+            fps::ui::MultiplayerRosterEntry rEntries[fps::net::kMaxNetPlayers];
+            const int rCnt = std::min<int>(static_cast<int>(players.size()), fps::net::kMaxNetPlayers);
+            for (int i = 0; i < rCnt; ++i) {
+                const auto& p = players[static_cast<size_t>(i)];
+                rEntries[i].name = p.name.c_str();
+                rEntries[i].teamLabel = (p.team == fps::net::NetTeam::Blue) ? "BLUE"
+                    : ((p.team == fps::net::NetTeam::Red) ? "RED" : "FFA");
+                rEntries[i].ready = p.ready;
+                rEntries[i].isHost = p.isHost;
+                rEntries[i].pingMs = p.pingMs;
+            }
+            ms.roster = rCnt > 0 ? rEntries : nullptr;
+            ms.rosterCount = rCnt;
+            m_uiRenderer.RenderMultiplayerMenu(dw, dh, ms);
         } else if (m_matchState == MatchState::Paused) {
             fps::ui::SettingsMenuState sm{};
             sm.sensitivity = m_lookSensitivity;
@@ -1904,6 +2201,12 @@ protected:
     }
 
     void OnShutdown() override {
+        ClearRemotePlayerHitboxes();
+        m_netSession.Disconnect();
+        fps::net::NetTransport::ShutdownGlobal();
+        m_remoteBodyMesh.Destroy();
+        m_remoteHeadMesh.Destroy();
+        m_remoteTex.Destroy();
         m_audio.Shutdown();
         m_eventBus.Clear();
         m_weapons.ClearWeapons();
@@ -2190,6 +2493,94 @@ private:
     int m_activeMissionIndex = -1;
     fps::gameplay::CampaignProgress m_campaignProgress;
     fps::gameplay::MissionCompletionResult m_lastMissionResult{};
+
+    // Multiplayer session, remote player hitboxes & rendering
+    fps::net::NetSession m_netSession;
+    std::string m_mpDirectIp = "127.0.0.1";
+    int m_mpSceneIdx = 0;
+    fps::renderer::Mesh m_remoteBodyMesh;
+    fps::renderer::Mesh m_remoteHeadMesh;
+    fps::renderer::Texture m_remoteTex;
+    struct RemotePlayerHitboxes {
+        uint8_t playerId = 0;
+        uint32_t torsoBodyId = 0;
+        uint32_t headBodyId = 0;
+    };
+    std::vector<RemotePlayerHitboxes> m_remoteHitboxes;
+
+    void ClearRemotePlayerHitboxes() {
+        for (const auto& rh : m_remoteHitboxes) {
+            if (rh.torsoBodyId != 0) m_physics.SetBodyEnabled(rh.torsoBodyId, false);
+            if (rh.headBodyId != 0) m_physics.SetBodyEnabled(rh.headBodyId, false);
+        }
+        m_remoteHitboxes.clear();
+    }
+
+    void SyncRemotePlayerHitboxes() {
+        const auto& players = m_netSession.GetPlayers();
+        // Disable stale hitboxes for players who left
+        for (auto it = m_remoteHitboxes.begin(); it != m_remoteHitboxes.end(); ) {
+            const auto* p = m_netSession.FindPlayer(it->playerId);
+            if (!p || p->playerId == m_netSession.GetLocalPlayerId()) {
+                if (it->torsoBodyId != 0) m_physics.SetBodyEnabled(it->torsoBodyId, false);
+                if (it->headBodyId != 0) m_physics.SetBodyEnabled(it->headBodyId, false);
+                it = m_remoteHitboxes.erase(it);
+            } else {
+                ++it;
+            }
+        }
+        // Create/update hitboxes for active remote players
+        for (const auto& p : players) {
+            if (p.playerId == m_netSession.GetLocalPlayerId()) continue;
+            RemotePlayerHitboxes* entry = nullptr;
+            for (auto& rh : m_remoteHitboxes) {
+                if (rh.playerId == p.playerId) { entry = &rh; break; }
+            }
+            const glm::vec3 pos = m_netSession.GetInterpolatedPlayerPos(p);
+            const bool crouched = (p.flags & fps::net::NetFlag_Crouching) != 0;
+            const glm::vec3 torsoPos = pos + glm::vec3{0.0f, crouched ? 0.55f : 0.90f, 0.0f};
+            const glm::vec3 headPos  = pos + glm::vec3{0.0f, crouched ? 1.10f : 1.62f, 0.0f};
+            if (!entry) {
+                RemotePlayerHitboxes nh{};
+                nh.playerId = p.playerId;
+                const uint32_t entId = 950000u + static_cast<uint32_t>(p.playerId);
+                nh.torsoBodyId = m_physics.CreateHitboxBox(torsoPos, {0.52f, 1.05f, 0.36f}, entId, fps::physics::HitboxZone::Torso);
+                nh.headBodyId  = m_physics.CreateHitboxBox(headPos,  {0.32f, 0.32f, 0.32f}, entId, fps::physics::HitboxZone::Head);
+                m_remoteHitboxes.push_back(nh);
+            } else {
+                if (entry->torsoBodyId != 0) {
+                    m_physics.SetBodyEnabled(entry->torsoBodyId, p.alive);
+                    if (p.alive) m_physics.MoveBodyPosition(entry->torsoBodyId, torsoPos);
+                }
+                if (entry->headBodyId != 0) {
+                    m_physics.SetBodyEnabled(entry->headBodyId, p.alive);
+                    if (p.alive) m_physics.MoveBodyPosition(entry->headBodyId, headPos);
+                }
+            }
+        }
+    }
+
+    void SubmitRemotePlayerDraws() {
+        for (const auto& p : m_netSession.GetPlayers()) {
+            if (p.playerId == m_netSession.GetLocalPlayerId() || !p.alive) continue;
+            const glm::vec3 pos = m_netSession.GetInterpolatedPlayerPos(p);
+            const bool crouched = (p.flags & fps::net::NetFlag_Crouching) != 0;
+            const glm::vec4 teamCol = (p.team == fps::net::NetTeam::Red)
+                ? glm::vec4{0.92f, 0.26f, 0.24f, 1.0f}
+                : ((p.team == fps::net::NetTeam::Blue)
+                    ? glm::vec4{0.24f, 0.64f, 0.98f, 1.0f}
+                    : glm::vec4{0.94f, 0.72f, 0.22f, 1.0f});
+
+            glm::mat4 bodyM = glm::translate(glm::mat4(1.0f), pos + glm::vec3{0.0f, crouched ? 0.52f : 0.85f, 0.0f});
+            bodyM = glm::rotate(bodyM, -p.yaw, glm::vec3{0.0f, 1.0f, 0.0f});
+            if (crouched) bodyM = glm::scale(bodyM, {1.0f, 0.70f, 1.0f});
+            m_renderer.Submit({.mesh = &m_remoteBodyMesh, .texture = &m_remoteTex, .model = bodyM, .tint = teamCol});
+
+            glm::mat4 headM = glm::translate(glm::mat4(1.0f), pos + glm::vec3{0.0f, crouched ? 1.08f : 1.60f, 0.0f});
+            headM = glm::rotate(headM, -p.yaw, glm::vec3{0.0f, 1.0f, 0.0f});
+            m_renderer.Submit({.mesh = &m_remoteHeadMesh, .texture = &m_remoteTex, .model = headM, .tint = {0.92f, 0.84f, 0.76f, 1.0f}});
+        }
+    }
 };
 
 #if defined(_WIN32)

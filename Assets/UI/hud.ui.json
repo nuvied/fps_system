@@ -859,39 +859,97 @@
       "visible": true
     },
     {
-      "anchor_max": [0.5, 1.0],
-      "anchor_min": [0.5, 1.0],
-      "anchored_pos": [0.0, -180.0],
-      "bg_color": [0.10, 0.44, 0.62, 0.86],
+      "anchor_max": [
+        0.5,
+        1.0
+      ],
+      "anchor_min": [
+        0.5,
+        1.0
+      ],
+      "anchored_pos": [
+        0.0,
+        -180.0
+      ],
+      "bg_color": [
+        0.10000000149011612,
+        0.4399999976158142,
+        0.6200000047683716,
+        0.8600000143051147
+      ],
       "binding": 16,
-      "fg_color": [0.96, 0.99, 1.0, 1.0],
+      "fg_color": [
+        0.9599999785423279,
+        0.9900000095367432,
+        1.0,
+        1.0
+      ],
       "fill_amount": 1.0,
       "fill_mode": 0,
-      "font_scale": 1.8,
+      "font_scale": 1.7999999523162842,
       "id": 14,
       "image_path": "",
       "mobile_only": true,
       "name": "BtnInteract",
-      "native_size": [0.0, 0.0],
-      "pivot": [0.5, 1.0],
-      "size": [220.0, 54.0],
-      "slice_borders": [12.0, 12.0, 12.0, 12.0],
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "size": [
+        220.0,
+        54.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
       "sprite_atlas_path": "",
       "sprite_name": "",
       "text": "INTERACT",
       "type": 4,
       "use_nine_slice": false,
-      "uv_max": [1.0, 1.0],
-      "uv_min": [0.0, 0.0],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
       "visible": true
     },
     {
-      "anchor_max": [0.0, 1.0],
-      "anchor_min": [0.0, 1.0],
-      "anchored_pos": [18.0, -112.0],
-      "bg_color": [0.04, 0.08, 0.13, 0.80],
+      "anchor_max": [
+        0.0,
+        1.0
+      ],
+      "anchor_min": [
+        0.0,
+        1.0
+      ],
+      "anchored_pos": [
+        18.0,
+        -112.0
+      ],
+      "bg_color": [
+        0.03999999910593033,
+        0.07999999821186066,
+        0.12999999523162842,
+        0.800000011920929
+      ],
       "binding": 17,
-      "fg_color": [0.26, 0.84, 1.0, 0.96],
+      "fg_color": [
+        0.25999999046325684,
+        0.8399999737739563,
+        1.0,
+        0.9599999785423279
+      ],
       "fill_amount": 1.0,
       "fill_mode": 0,
       "font_scale": 1.25,
@@ -899,80 +957,197 @@
       "image_path": "",
       "mobile_only": false,
       "name": "ShieldBar",
-      "native_size": [0.0, 0.0],
-      "pivot": [0.0, 1.0],
-      "size": [248.0, 38.0],
-      "slice_borders": [12.0, 12.0, 12.0, 12.0],
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0,
+        1.0
+      ],
+      "size": [
+        248.0,
+        38.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
       "sprite_atlas_path": "",
       "sprite_name": "",
       "text": "SHIELD",
       "type": 3,
       "use_nine_slice": false,
-      "uv_max": [1.0, 1.0],
-      "uv_min": [0.0, 0.0],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
       "visible": true
     },
     {
-      "anchor_max": [1.0, 1.0],
-      "anchor_min": [1.0, 1.0],
-      "anchored_pos": [-22.0, -108.0],
-      "bg_color": [0.04, 0.08, 0.13, 0.80],
+      "anchor_max": [
+        1.0,
+        1.0
+      ],
+      "anchor_min": [
+        1.0,
+        1.0
+      ],
+      "anchored_pos": [
+        -22.0,
+        -108.0
+      ],
+      "bg_color": [
+        0.03999999910593033,
+        0.07999999821186066,
+        0.12999999523162842,
+        0.800000011920929
+      ],
       "binding": 18,
-      "fg_color": [0.96, 0.76, 0.26, 0.95],
+      "fg_color": [
+        0.9599999785423279,
+        0.7599999904632568,
+        0.25999999046325684,
+        0.949999988079071
+      ],
       "fill_amount": 1.0,
       "fill_mode": 0,
-      "font_scale": 1.35,
+      "font_scale": 1.350000023841858,
       "id": 16,
       "image_path": "",
       "mobile_only": false,
       "name": "GrenadeBadge",
-      "native_size": [0.0, 0.0],
-      "pivot": [1.0, 1.0],
-      "size": [128.0, 26.0],
-      "slice_borders": [12.0, 12.0, 12.0, 12.0],
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        1.0,
+        1.0
+      ],
+      "size": [
+        128.0,
+        26.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
       "sprite_atlas_path": "",
       "sprite_name": "",
       "text": "FRAG x3 [G]",
       "type": 0,
       "use_nine_slice": false,
-      "uv_max": [1.0, 1.0],
-      "uv_min": [0.0, 0.0],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
       "visible": true
     },
     {
-      "anchor_max": [0.5, 0.0],
-      "anchor_min": [0.5, 0.0],
-      "anchored_pos": [0.0, 10.0],
-      "bg_color": [0.04, 0.06, 0.09, 0.58],
+      "anchor_max": [
+        0.5,
+        0.0
+      ],
+      "anchor_min": [
+        0.5,
+        0.0
+      ],
+      "anchored_pos": [
+        0.0,
+        10.0
+      ],
+      "bg_color": [
+        0.03999999910593033,
+        0.05999999865889549,
+        0.09000000357627869,
+        0.5799999833106995
+      ],
       "binding": 21,
-      "fg_color": [0.92, 0.96, 1.0, 0.92],
+      "fg_color": [
+        0.9200000166893005,
+        0.9599999785423279,
+        1.0,
+        0.9200000166893005
+      ],
       "fill_amount": 1.0,
       "fill_mode": 0,
-      "font_scale": 1.45,
+      "font_scale": 1.4500000476837158,
       "id": 17,
       "image_path": "",
       "mobile_only": false,
       "name": "CompassBar",
-      "native_size": [0.0, 0.0],
-      "pivot": [0.5, 0.0],
-      "size": [360.0, 22.0],
-      "slice_borders": [12.0, 12.0, 12.0, 12.0],
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.5,
+        0.0
+      ],
+      "size": [
+        360.0,
+        22.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
       "sprite_atlas_path": "",
       "sprite_name": "",
       "text": "N  NE  E",
       "type": 0,
       "use_nine_slice": false,
-      "uv_max": [1.0, 1.0],
-      "uv_min": [0.0, 0.0],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
       "visible": true
     },
     {
-      "anchor_max": [0.5, 0.0],
-      "anchor_min": [0.5, 0.0],
-      "anchored_pos": [0.0, 38.0],
-      "bg_color": [0.04, 0.08, 0.13, 0.76],
+      "anchor_max": [
+        0.5,
+        0.0
+      ],
+      "anchor_min": [
+        0.5,
+        0.0
+      ],
+      "anchored_pos": [
+        0.0,
+        38.0
+      ],
+      "bg_color": [
+        0.03999999910593033,
+        0.07999999821186066,
+        0.12999999523162842,
+        0.7599999904632568
+      ],
       "binding": 19,
-      "fg_color": [0.34, 0.86, 0.98, 0.96],
+      "fg_color": [
+        0.3400000035762787,
+        0.8600000143051147,
+        0.9800000190734863,
+        0.9599999785423279
+      ],
       "fill_amount": 1.0,
       "fill_mode": 0,
       "font_scale": 1.5,
@@ -980,179 +1155,499 @@
       "image_path": "",
       "mobile_only": false,
       "name": "CurrentObjective",
-      "native_size": [0.0, 0.0],
-      "pivot": [0.5, 0.0],
-      "size": [280.0, 46.0],
-      "slice_borders": [12.0, 12.0, 12.0, 12.0],
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.5,
+        0.0
+      ],
+      "size": [
+        280.0,
+        46.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
       "sprite_atlas_path": "",
       "sprite_name": "",
       "text": "CURRENT OBJECTIVE",
       "type": 0,
       "use_nine_slice": false,
-      "uv_max": [1.0, 1.0],
-      "uv_min": [0.0, 0.0],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
       "visible": true
     },
     {
-      "anchor_max": [0.0, 0.0],
-      "anchor_min": [0.0, 0.0],
-      "anchored_pos": [18.0, 54.0],
-      "bg_color": [0.03, 0.07, 0.11, 0.82],
+      "anchor_max": [
+        0.0,
+        0.0
+      ],
+      "anchor_min": [
+        0.0,
+        0.0
+      ],
+      "anchored_pos": [
+        18.0,
+        54.0
+      ],
+      "bg_color": [
+        0.029999999329447746,
+        0.07000000029802322,
+        0.10999999940395355,
+        0.8199999928474426
+      ],
       "binding": 20,
-      "fg_color": [0.26, 0.78, 0.96, 0.95],
+      "fg_color": [
+        0.25999999046325684,
+        0.7799999713897705,
+        0.9599999785423279,
+        0.949999988079071
+      ],
       "fill_amount": 1.0,
       "fill_mode": 0,
-      "font_scale": 1.2,
+      "font_scale": 1.2000000476837158,
       "id": 19,
       "image_path": "",
       "mobile_only": false,
       "name": "TacticalRadar",
-      "native_size": [0.0, 0.0],
-      "pivot": [0.0, 0.0],
-      "size": [120.0, 120.0],
-      "slice_borders": [12.0, 12.0, 12.0, 12.0],
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.0,
+        0.0
+      ],
+      "size": [
+        120.0,
+        120.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
       "sprite_atlas_path": "",
       "sprite_name": "",
       "text": "RADAR",
       "type": 0,
       "use_nine_slice": false,
-      "uv_max": [1.0, 1.0],
-      "uv_min": [0.0, 0.0],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
       "visible": true
     },
     {
-      "anchor_max": [0.5, 0.5],
-      "anchor_min": [0.5, 0.5],
-      "anchored_pos": [0.0, 100.0],
-      "bg_color": [0.05, 0.08, 0.12, 0.84],
+      "anchor_max": [
+        0.5,
+        0.5
+      ],
+      "anchor_min": [
+        0.5,
+        0.5
+      ],
+      "anchored_pos": [
+        0.0,
+        100.0
+      ],
+      "bg_color": [
+        0.05000000074505806,
+        0.07999999821186066,
+        0.11999999731779099,
+        0.8399999737739563
+      ],
       "binding": 22,
-      "fg_color": [0.28, 0.84, 1.0, 0.95],
+      "fg_color": [
+        0.2800000011920929,
+        0.8399999737739563,
+        1.0,
+        0.949999988079071
+      ],
       "fill_amount": 1.0,
       "fill_mode": 0,
-      "font_scale": 1.9,
+      "font_scale": 1.899999976158142,
       "id": 20,
       "image_path": "",
       "mobile_only": false,
       "name": "InteractPrompt",
-      "native_size": [0.0, 0.0],
-      "pivot": [0.5, 0.5],
-      "size": [260.0, 42.0],
-      "slice_borders": [12.0, 12.0, 12.0, 12.0],
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "size": [
+        260.0,
+        42.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
       "sprite_atlas_path": "",
       "sprite_name": "",
       "text": "[E] INTERACT",
       "type": 0,
       "use_nine_slice": false,
-      "uv_max": [1.0, 1.0],
-      "uv_min": [0.0, 0.0],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
       "visible": true
     },
     {
-      "anchor_max": [0.5, 0.0],
-      "anchor_min": [0.5, 0.0],
-      "anchored_pos": [0.0, 92.0],
-      "bg_color": [0.06, 0.08, 0.12, 0.78],
+      "anchor_max": [
+        0.5,
+        0.0
+      ],
+      "anchor_min": [
+        0.5,
+        0.0
+      ],
+      "anchored_pos": [
+        0.0,
+        92.0
+      ],
+      "bg_color": [
+        0.05999999865889549,
+        0.07999999821186066,
+        0.11999999731779099,
+        0.7799999713897705
+      ],
       "binding": 23,
-      "fg_color": [0.26, 0.74, 0.98, 0.92],
+      "fg_color": [
+        0.25999999046325684,
+        0.7400000095367432,
+        0.9800000190734863,
+        0.9200000166893005
+      ],
       "fill_amount": 1.0,
       "fill_mode": 0,
-      "font_scale": 1.8,
+      "font_scale": 1.7999999523162842,
       "id": 21,
       "image_path": "",
       "mobile_only": false,
       "name": "GameModeBanner",
-      "native_size": [0.0, 0.0],
-      "pivot": [0.5, 0.0],
-      "size": [260.0, 26.0],
-      "slice_borders": [12.0, 12.0, 12.0, 12.0],
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.5,
+        0.0
+      ],
+      "size": [
+        260.0,
+        26.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
       "sprite_atlas_path": "",
       "sprite_name": "",
       "text": "CAMPAIGN",
       "type": 0,
       "use_nine_slice": false,
-      "uv_max": [1.0, 1.0],
-      "uv_min": [0.0, 0.0],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
       "visible": true
     },
     {
-      "anchor_max": [0.5, 0.0],
-      "anchor_min": [0.5, 0.0],
-      "anchored_pos": [0.0, 126.0],
-      "bg_color": [0.22, 0.04, 0.04, 0.90],
+      "anchor_max": [
+        0.5,
+        0.0
+      ],
+      "anchor_min": [
+        0.5,
+        0.0
+      ],
+      "anchored_pos": [
+        0.0,
+        126.0
+      ],
+      "bg_color": [
+        0.2199999988079071,
+        0.03999999910593033,
+        0.03999999910593033,
+        0.8999999761581421
+      ],
       "binding": 24,
-      "fg_color": [1.0, 0.28, 0.22, 1.0],
+      "fg_color": [
+        1.0,
+        0.2800000011920929,
+        0.2199999988079071,
+        1.0
+      ],
       "fill_amount": 1.0,
       "fill_mode": 0,
-      "font_scale": 2.2,
+      "font_scale": 2.200000047683716,
       "id": 22,
       "image_path": "",
       "mobile_only": false,
       "name": "AlertBanner",
-      "native_size": [0.0, 0.0],
-      "pivot": [0.5, 0.0],
-      "size": [320.0, 34.0],
-      "slice_borders": [12.0, 12.0, 12.0, 12.0],
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.5,
+        0.0
+      ],
+      "size": [
+        320.0,
+        34.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
       "sprite_atlas_path": "",
       "sprite_name": "",
       "text": "ALERT",
       "type": 0,
       "use_nine_slice": false,
-      "uv_max": [1.0, 1.0],
-      "uv_min": [0.0, 0.0],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
       "visible": true
     },
     {
-      "anchor_max": [0.5, 1.0],
-      "anchor_min": [0.5, 1.0],
-      "anchored_pos": [0.0, -120.0],
-      "bg_color": [0.04, 0.08, 0.11, 0.84],
+      "anchor_max": [
+        0.5,
+        1.0
+      ],
+      "anchor_min": [
+        0.5,
+        1.0
+      ],
+      "anchored_pos": [
+        0.0,
+        -120.0
+      ],
+      "bg_color": [
+        0.03999999910593033,
+        0.07999999821186066,
+        0.10999999940395355,
+        0.8399999737739563
+      ],
       "binding": 25,
-      "fg_color": [0.20, 0.88, 0.72, 0.96],
+      "fg_color": [
+        0.20000000298023224,
+        0.8799999952316284,
+        0.7200000286102295,
+        0.9599999785423279
+      ],
       "fill_amount": 1.0,
       "fill_mode": 0,
-      "font_scale": 1.8,
+      "font_scale": 1.7999999523162842,
       "id": 23,
       "image_path": "",
       "mobile_only": false,
       "name": "RadioComms",
-      "native_size": [0.0, 0.0],
-      "pivot": [0.5, 1.0],
-      "size": [380.0, 62.0],
-      "slice_borders": [12.0, 12.0, 12.0, 12.0],
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "size": [
+        380.0,
+        62.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
       "sprite_atlas_path": "",
       "sprite_name": "",
       "text": "[RADIO // OVERWATCH]",
       "type": 0,
       "use_nine_slice": false,
-      "uv_max": [1.0, 1.0],
-      "uv_min": [0.0, 0.0],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
       "visible": true
     },
     {
-      "anchor_max": [1.0, 0.0],
-      "anchor_min": [1.0, 0.0],
-      "anchored_pos": [-16.0, 72.0],
-      "bg_color": [0.06, 0.07, 0.10, 0.74],
+      "anchor_max": [
+        1.0,
+        0.0
+      ],
+      "anchor_min": [
+        1.0,
+        0.0
+      ],
+      "anchored_pos": [
+        -16.0,
+        72.0
+      ],
+      "bg_color": [
+        0.05999999865889549,
+        0.07000000029802322,
+        0.10000000149011612,
+        0.7400000095367432
+      ],
       "binding": 26,
-      "fg_color": [0.94, 0.96, 0.98, 0.95],
+      "fg_color": [
+        0.9399999976158142,
+        0.9599999785423279,
+        0.9800000190734863,
+        0.949999988079071
+      ],
       "fill_amount": 1.0,
       "fill_mode": 0,
-      "font_scale": 1.8,
+      "font_scale": 1.7999999523162842,
       "id": 24,
       "image_path": "",
       "mobile_only": false,
       "name": "KillFeed",
-      "native_size": [0.0, 0.0],
-      "pivot": [1.0, 0.0],
-      "size": [240.0, 108.0],
-      "slice_borders": [12.0, 12.0, 12.0, 12.0],
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        1.0,
+        0.0
+      ],
+      "size": [
+        240.0,
+        108.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
       "sprite_atlas_path": "",
       "sprite_name": "",
       "text": "KILL FEED",
       "type": 0,
       "use_nine_slice": false,
-      "uv_max": [1.0, 1.0],
-      "uv_min": [0.0, 0.0],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    {
+      "anchor_max": [
+        1.0,
+        1.0
+      ],
+      "anchor_min": [
+        1.0,
+        1.0
+      ],
+      "anchored_pos": [
+        -166.0,
+        -282.0
+      ],
+      "bg_color": [
+        0.41999998688697815,
+        0.5600000023841858,
+        0.7799999713897705,
+        0.3400000035762787
+      ],
+      "binding": 27,
+      "fg_color": [
+        1.0,
+        1.0,
+        1.0,
+        0.9399999976158142
+      ],
+      "fill_amount": 1.0,
+      "fill_mode": 0,
+      "font_scale": 1.5499999523162842,
+      "id": 25,
+      "image_path": "",
+      "mobile_only": true,
+      "name": "BtnCrouch",
+      "native_size": [
+        0.0,
+        0.0
+      ],
+      "pivot": [
+        1.0,
+        1.0
+      ],
+      "size": [
+        84.0,
+        64.0
+      ],
+      "slice_borders": [
+        12.0,
+        12.0,
+        12.0,
+        12.0
+      ],
+      "sprite_atlas_path": "",
+      "sprite_name": "",
+      "text": "CRCH",
+      "type": 4,
+      "use_nine_slice": false,
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_min": [
+        0.0,
+        0.0
+      ],
       "visible": true
     }
   ],

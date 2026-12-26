@@ -77,6 +77,7 @@ public:
     }
     [[nodiscard]] int GetActiveSlot() const { return m_activeSlot; }
     [[nodiscard]] WeaponState GetState() const { return m_state; }
+    [[nodiscard]] bool IsEmptyReload() const { return m_isEmptyReload; }
     [[nodiscard]] float GetAdsAlpha() const { return m_adsAlpha; }
     [[nodiscard]] float GetStateProgress() const;
     [[nodiscard]] float GetCurrentFov(float baseFov) const;
@@ -99,6 +100,7 @@ private:
     float m_fireCooldown = 0.0f;
     float m_adsAlpha = 0.0f;
     float m_currentSpreadDeg = 1.0f;
+    bool m_isEmptyReload = false;
 
     RecoilSpring m_recoil;
     BallisticsSystem m_ballistics;
